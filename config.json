@@ -19,7 +19,7 @@
   "gacha": {
     "normalCost": 100,
     "yaminabeCost": 400,
-    "wardCost": 1000,
+    "wardCost": 5000,
     "seireiRate": 0.01,
     "coreRate": 1,
     "specialRate": 15

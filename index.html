@@ -1416,19 +1416,131 @@ function finishMiniGame() {
    9. 2.5D 高解像度バトルエンジン
    ========================================================================= */
 let btl = null, btlRaf = 0;
+const METRO_SELECT_BATTLES = [
+  // 第1ブロック：北日本・東北
+  { id: "metro-1", label: "EX-1", title: "北の大都市・札幌", region: "北海道", enemyWard: "千代田区", gemReward: 500, ticketReward: false, isBoss: false },
+  { id: "metro-2", label: "EX-2", title: "杜の都・仙台", region: "東北", enemyWard: "中央区", gemReward: 550, ticketReward: false, isBoss: false },
+  { id: "metro-3", label: "EX-3", title: "北関東の要衝・さいたま", region: "関東", enemyWard: "文京区", gemReward: 600, ticketReward: false, isBoss: false },
+  { id: "metro-4", label: "EX-4", title: "ベイエリア・千葉", region: "関東", enemyWard: "江東区", gemReward: 650, ticketReward: false, isBoss: false },
+  { id: "metro-5", label: "EX-5", title: "【BOSS】首都圏湾岸・横浜＆川崎", region: "関東", enemyWard: "港区", gemReward: 1200, ticketReward: true, isBoss: true },
+
+  // 第2ブロック：甲信越・北陸・東海
+  { id: "metro-6", label: "EX-6", title: "日本海側最大・新潟", region: "中部", enemyWard: "台東区", gemReward: 700, ticketReward: false, isBoss: false },
+  { id: "metro-7", label: "EX-7", title: "駿河の玄関・静岡", region: "中部", enemyWard: "品川区", gemReward: 750, ticketReward: false, isBoss: false },
+  { id: "metro-8", label: "EX-8", title: "ものづくり・浜松", region: "中部", enemyWard: "大田区", gemReward: 800, ticketReward: false, isBoss: false },
+  { id: "metro-9", label: "EX-9", title: "中京の中枢・名古屋", region: "中部", enemyWard: "新宿区", gemReward: 900, ticketReward: false, isBoss: false },
+  { id: "metro-10", label: "EX-10", title: "【BOSS】東海道メガロポリス連合", region: "中部", enemyWard: "渋谷区", gemReward: 1500, ticketReward: true, isBoss: true },
+
+  // 第3ブロック：関西
+  { id: "metro-11", label: "EX-11", title: "千年の都・京都", region: "近畿", enemyWard: "目黒区", gemReward: 950, ticketReward: false, isBoss: false },
+  { id: "metro-12", label: "EX-12", title: "泉州の中核・堺", region: "近畿", enemyWard: "世田谷区", gemReward: 1000, ticketReward: false, isBoss: false },
+  { id: "metro-13", label: "EX-13", title: "港町・神戸", region: "近畿", enemyWard: "中野区", gemReward: 1050, ticketReward: false, isBoss: false },
+  { id: "metro-14", label: "EX-14", title: "天下の台所・大阪", region: "近畿", enemyWard: "豊島区", gemReward: 1100, ticketReward: false, isBoss: false },
+  { id: "metro-15", label: "EX-15", title: "【BOSS】京阪神オールスター決戦", region: "近畿", enemyWard: "中央区", gemReward: 1800, ticketReward: true, isBoss: true },
+
+  // 第4ブロック：中国・九州＆裏ボス
+  { id: "metro-16", label: "EX-16", title: "晴れの国・岡山", region: "中国", enemyWard: "墨田区", gemReward: 1150, ticketReward: false, isBoss: false },
+  { id: "metro-17", label: "EX-17", title: "瀬戸内の覇者・広島", region: "中国", enemyWard: "杉並区", gemReward: 1200, ticketReward: false, isBoss: false },
+  { id: "metro-18", label: "EX-18", title: "関門の要塞・北九州", region: "九州沖縄", enemyWard: "板橋区", gemReward: 1250, ticketReward: false, isBoss: false },
+  { id: "metro-19", label: "EX-19", title: "火の国・熊本", region: "九州沖縄", enemyWard: "練馬区", gemReward: 1300, ticketReward: false, isBoss: false },
+  { id: "metro-20", label: "EX-20", title: "【最終決戦】九州覇権・福岡＆大都市連合", region: "九州沖縄", enemyWard: "千代田区", gemReward: 2500, ticketReward: true, isBoss: true }
+];
+
+function renderMetroBattles() {
+  const el = document.getElementById("metro-list");
+  if (!el) return;
+  el.innerHTML = METRO_SELECT_BATTLES.map(s => `
+    <div class="story-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:12px; color:${s.isBoss ? '#fde047' : '#fff'};">${s.label} ${s.title}</strong>
+      </div>
+      <div style="font-size:11px; color:var(--text-sub);">舞台：${s.region}／敵23区：${s.enemyWard}</div>
+      <div style="font-size:10px; color:#7dd3fc;">初回報酬：💎${s.gemReward}${s.ticketReward ? ' レアチケット×1' : ''}</div>
+      <button type="button" class="btn btn-sm ${s.isBoss ? 'btn-gold' : 'btn-red'}" data-action="start-battle" data-id="${s.id}">⚔️ 出撃</button>
+    </div>
+  `).join("");
+}
+
 
 function startBattle(chapterNum, customOpts = null) {
   repairState();
   if (state.deck.length < 4) { showToast("デッキに4枚以上編成してください"); switchTab("deck"); return; }
 
-  const isDeckCode = !!(customOpts && customOpts.mode === "deckcode");
+  /*const isDeckCode = !!(customOpts && customOpts.mode === "deckcode");
   const isOnline = !!(customOpts && customOpts.mode === "online");
   const isMock = (chapterNum === 0 && !isDeckCode && !isOnline);
   const chap = (isDeckCode || isOnline) ? {
     ch: 0, title: `VS ${customOpts.oppName}`, region: "全国", isBoss: false, gemReward: 0, ticketReward: 0, hpScale: 1.0, atkScale: 1.0
   } : isMock ? {
     ch: 0, title: "模擬戦（フリーバトル）", region: state.region || "全国", isBoss: false, gemReward: 20, ticketReward: 0, hpScale: 1.0, atkScale: 1.0
+  } : (STORY_CHAPTERS[chapterNum - 1] || STORY_CHAPTERS[0]);*/ 
+    const isDeckCode = !!(customOpts && customOpts.mode === "deckcode");
+  const isOnline = !!(customOpts && customOpts.mode === "online");
+  const isMetro = (typeof chapterNum === "string" && chapterNum.startsWith("metro-"));
+  const metroStage = isMetro ? METRO_SELECT_BATTLES.find(m => m.id === chapterNum) : null;
+  const isMock = (chapterNum === 0 && !isDeckCode && !isOnline && !isMetro);
+  const chap = (isDeckCode || isOnline) ? {
+    ch: 0, title: `VS ${customOpts.oppName}`, region: "全国", isBoss: false, gemReward: 0, ticketReward: 0, hpScale: 1.0, atkScale: 1.0
+  } : metroStage ? {
+    ch: 0,
+    metroId: metroStage.id,
+    title: `${metroStage.label} ${metroStage.title}`,
+    region: metroStage.region,
+    enemyWard: metroStage.enemyWard,
+    isBoss: metroStage.isBoss,
+    gemReward: metroStage.gemReward,
+    ticketReward: metroStage.ticketReward ? 1 : 0,
+    hpScale: metroStage.hpScale || 1.8,
+    atkScale: metroStage.atkScale || 1.5
+  } : isMock ? {
+    ch: 0, title: "模擬戦（フリーバトル）", region: state.region || "全国", isBoss: false, gemReward: 20, ticketReward: 0, hpScale: 1.0, atkScale: 1.0
   } : (STORY_CHAPTERS[chapterNum - 1] || STORY_CHAPTERS[0]);
+
+  /* const METRO_SELECT_BATTLES = [
+  // 第1ブロック：北日本・東北
+  { id: "metro-1", label: "EX-1", title: "北の大都市・札幌", region: "北海道", enemyWard: "千代田区", gemReward: 500, ticketReward: false, isBoss: false },
+  { id: "metro-2", label: "EX-2", title: "杜の都・仙台", region: "東北", enemyWard: "中央区", gemReward: 550, ticketReward: false, isBoss: false },
+  { id: "metro-3", label: "EX-3", title: "北関東の要衝・さいたま", region: "関東", enemyWard: "文京区", gemReward: 600, ticketReward: false, isBoss: false },
+  { id: "metro-4", label: "EX-4", title: "ベイエリア・千葉", region: "関東", enemyWard: "江東区", gemReward: 650, ticketReward: false, isBoss: false },
+  { id: "metro-5", label: "EX-5", title: "【BOSS】首都圏湾岸・横浜＆川崎", region: "関東", enemyWard: "港区", gemReward: 1200, ticketReward: true, isBoss: true },
+
+  // 第2ブロック：甲信越・北陸・東海
+  { id: "metro-6", label: "EX-6", title: "日本海側最大・新潟", region: "中部", enemyWard: "台東区", gemReward: 700, ticketReward: false, isBoss: false },
+  { id: "metro-7", label: "EX-7", title: "駿河の玄関・静岡", region: "中部", enemyWard: "品川区", gemReward: 750, ticketReward: false, isBoss: false },
+  { id: "metro-8", label: "EX-8", title: "ものづくり・浜松", region: "中部", enemyWard: "大田区", gemReward: 800, ticketReward: false, isBoss: false },
+  { id: "metro-9", label: "EX-9", title: "中京の中枢・名古屋", region: "中部", enemyWard: "新宿区", gemReward: 900, ticketReward: false, isBoss: false },
+  { id: "metro-10", label: "EX-10", title: "【BOSS】東海道メガロポリス連合", region: "中部", enemyWard: "渋谷区", gemReward: 1500, ticketReward: true, isBoss: true },
+
+  // 第3ブロック：関西
+  { id: "metro-11", label: "EX-11", title: "千年の都・京都", region: "近畿", enemyWard: "目黒区", gemReward: 950, ticketReward: false, isBoss: false },
+  { id: "metro-12", label: "EX-12", title: "泉州の中核・堺", region: "近畿", enemyWard: "世田谷区", gemReward: 1000, ticketReward: false, isBoss: false },
+  { id: "metro-13", label: "EX-13", title: "港町・神戸", region: "近畿", enemyWard: "中野区", gemReward: 1050, ticketReward: false, isBoss: false },
+  { id: "metro-14", label: "EX-14", title: "天下の台所・大阪", region: "近畿", enemyWard: "豊島区", gemReward: 1100, ticketReward: false, isBoss: false },
+  { id: "metro-15", label: "EX-15", title: "【BOSS】京阪神オールスター決戦", region: "近畿", enemyWard: "中央区", gemReward: 1800, ticketReward: true, isBoss: true },
+
+  // 第4ブロック：中国・九州＆裏ボス
+  { id: "metro-16", label: "EX-16", title: "晴れの国・岡山", region: "中国", enemyWard: "墨田区", gemReward: 1150, ticketReward: false, isBoss: false },
+  { id: "metro-17", label: "EX-17", title: "瀬戸内の覇者・広島", region: "中国", enemyWard: "杉並区", gemReward: 1200, ticketReward: false, isBoss: false },
+  { id: "metro-18", label: "EX-18", title: "関門の要塞・北九州", region: "九州沖縄", enemyWard: "板橋区", gemReward: 1250, ticketReward: false, isBoss: false },
+  { id: "metro-19", label: "EX-19", title: "火の国・熊本", region: "九州沖縄", enemyWard: "練馬区", gemReward: 1300, ticketReward: false, isBoss: false },
+  { id: "metro-20", label: "EX-20", title: "【最終決戦】九州覇権・福岡＆大都市連合", region: "九州沖縄", enemyWard: "千代田区", gemReward: 2500, ticketReward: true, isBoss: true }
+];
+
+function renderMetroBattles() {
+  const el = document.getElementById("metro-list");
+  if (!el) return;
+  el.innerHTML = METRO_SELECT_BATTLES.map(s => `
+    <div class="story-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="font-size:12px; color:${s.isBoss ? '#fde047' : '#fff'};">${s.label} ${s.title}</strong>
+      </div>
+      <div style="font-size:11px; color:var(--text-sub);">舞台：${s.region}／敵23区：${s.enemyWard}</div>
+      <div style="font-size:10px; color:#7dd3fc;">初回報酬：💎${s.gemReward}${s.ticketReward ? ' レアチケット×1' : ''}</div>
+      <button type="button" class="btn btn-sm ${s.isBoss ? 'btn-gold' : 'btn-red'}" data-action="start-battle" data-id="${s.id}">⚔️ 出撃</button>
+    </div>
+  `).join("");
+}*/ 
+
 
   const pWard = state.wardId ? CITY_BY_ID[state.wardId] : null;
   const eff = pWard ? pWard.wardEff : {};

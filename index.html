@@ -1449,7 +1449,7 @@ const METRO_SELECT_BATTLES = [
   { id: "metro-20", label: "EX-20", title: "【最終決戦】九州覇権・福岡＆大都市連合", region: "九州沖縄", enemyWard: "千代田区", gemReward: 2500, ticketReward: true, isBoss: true }
 ];
 
-function renderMetroBattles() {
+/* function renderMetroBattles() {
   const el = document.getElementById("metro-list");
   if (!el) return;
   el.innerHTML = METRO_SELECT_BATTLES.map(s => `
@@ -1462,7 +1462,29 @@ function renderMetroBattles() {
       <button type="button" class="btn btn-sm ${s.isBoss ? 'btn-gold' : 'btn-red'}" data-action="start-battle" data-id="${s.id}">⚔️ 出撃</button>
     </div>
   `).join("");
+}*/ 
+function renderMetroBattles() {
+  const el = document.getElementById("metro-list");
+  if (!el) return;
+  const metroMax = state.metroClearedMax || 0;
+  el.innerHTML = METRO_SELECT_BATTLES.map((s, i) => {
+    const num = i + 1;
+    const cleared = num <= metroMax;
+    const locked = num > metroMax + 1;
+    return `
+      <div class="story-card ${cleared ? 'cleared' : ''} ${s.isBoss ? 'boss' : ''} ${locked ? 'locked-ch' : ''}">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:12px; color:${s.isBoss ? '#fde047' : '#fff'};">${s.label} ${s.title}</strong>
+          ${cleared ? '<span class="badge" style="background:#16a34a;">済</span>' : ''}
+        </div>
+        <div style="font-size:11px; color:var(--text-sub);">舞台：${s.region}／敵23区：${s.enemyWard}</div>
+        <div style="font-size:10px; color:#7dd3fc;">初回報酬：💎${s.gemReward}${s.ticketReward ? ' レアチケット×1' : ''}</div>
+        <button type="button" class="btn btn-sm ${s.isBoss ? 'btn-gold' : 'btn-red'}" data-action="start-battle" data-id="${s.id}" ${locked ? 'disabled' : ''}>${locked ? '🔒 未解放' : '⚔️ 出撃'}</button>
+      </div>
+    `;
+  }).join("");
 }
+  
 
 
 function startBattle(chapterNum, customOpts = null) {

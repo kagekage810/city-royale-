@@ -1583,6 +1583,16 @@ function renderMetroBattles() {
       const bosses = CITIES.filter(c => c.cat === "seirei");
       if (bosses.length) enemyDeck[0] = bosses[Math.floor(Math.random() * bosses.length)].id;
     }
+        if (chap.metroId) {
+      const regSeirei = CITIES.filter(c => c.cat === "seirei" && c.region === chap.region);
+      const allSeirei = CITIES.filter(c => c.cat === "seirei");
+      const pickList = regSeirei.length ? regSeirei : allSeirei;
+      const bossCount = chap.isBoss ? 4 : 2;
+      for (let k = 0; k < bossCount; k++) {
+        if (pickList.length) enemyDeck[k] = pickList[Math.floor(Math.random() * pickList.length)].id;
+      }
+    }
+
   }
 
   const bCfg = LIVE_CONFIG.battle || DEFAULT_LIVE_CONFIG.battle;

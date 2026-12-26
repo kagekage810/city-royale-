@@ -1,0 +1,15 @@
+{
+  "name": "日本都市決戦ロワイヤル",
+  "short_name": "都市決戦",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "icons": [
+    {
+      "src": "1798273801098.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

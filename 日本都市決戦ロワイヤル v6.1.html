@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>日本都市決戦ロワイヤル v6.1</title>
+<style>
+:root {
+  --bg-dark: #070b14;
+  --bg-panel: #101829;
+  --bg-card: #162238;
+  --border-gold: #d4af37;
+  --border-sub: #2a3b5c;
+  --accent-gold: #f5c84c;
+  --accent-red: #e63946;
+  --accent-cyan: #38bdf8;
+  --accent-purple: #a855f7;
+  --accent-green: #22c55e;
+  --text-main: #f1f5f9;
+  --text-sub: #94a3b8;
+  --font-main: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: var(--bg-dark); color: var(--text-main);
+  font-family: var(--font-main);
+}
+.hidden { display: none !important; pointer-events: none !important; }
+
+button, .city-card, .hand-card, .nav-btn, [data-action] {
+  touch-action: manipulation;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#app {
+  display: flex; flex-direction: column;
+  width: 100%; height: 100%; max-width: 960px; margin: 0 auto;
+  background: radial-gradient(circle at 50% 0%, #15223d 0%, #070b14 72%);
+  position: relative; box-shadow: 0 0 40px rgba(0,0,0,0.9);
+}
+
+/* Header */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px; background: rgba(10, 16, 30, 0.96);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+  z-index: 20; flex-shrink: 0; gap: 6px;
+}
+.brand {
+  display: flex; align-items: center; gap: 5px; font-weight: 900;
+  font-size: 13px; letter-spacing: 0.3px;
+  background: linear-gradient(90deg, #f5c84c, #fff3c4, #e63946);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  white-space: nowrap;
+}
+.ver-pill {
+  background: rgba(245,200,76,0.16); border: 1px solid rgba(245,200,76,0.55);
+  color: #fde047; -webkit-text-fill-color: #fde047;
+  border-radius: 999px; padding: 1px 6px; font-size: 10px; font-weight: 900;
+}
+.resources {
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end;
+}
+.res-pill {
+  display: flex; align-items: center; gap: 3px;
+  background: rgba(22, 34, 56, 0.92); border: 1px solid var(--border-sub);
+  border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 800;
+}
+.res-pill.gem { border-color: rgba(56,189,248,0.55); color: #7dd3fc; }
+.res-pill.ticket { border-color: rgba(245,200,76,0.65); color: #fde047; }
+
+/* Main Content */
+main {
+  flex: 1; overflow-y: auto; overflow-x: hidden;
+  padding: 10px; position: relative;
+  scrollbar-width: thin; scrollbar-color: #2a3b5c transparent;
+}
+.tab-view { padding-bottom: 28px; }
+
+/* Bottom Nav */
+nav {
+  display: grid; grid-template-columns: repeat(6, 1fr);
+  background: rgba(10, 16, 30, 0.98);
+  border-top: 1px solid rgba(212, 175, 55, 0.35);
+  z-index: 20; flex-shrink: 0;
+}
+.nav-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 8px 2px; background: none; border: none; color: var(--text-sub);
+  font-size: 10px; font-weight: 800; gap: 2px;
+}
+.nav-btn .ico { font-size: 17px; pointer-events: none; }
+.nav-btn.active {
+  color: var(--accent-gold);
+  background: linear-gradient(180deg, rgba(212,175,55,0.18), transparent);
+  box-shadow: inset 0 2px 0 var(--accent-gold);
+}
+
+/* Common UI */
+.panel {
+  background: rgba(16, 24, 41, 0.92); border: 1px solid var(--border-sub);
+  border-radius: 12px; padding: 12px; margin-bottom: 10px;
+}
+.panel-gold { border-color: rgba(212, 175, 55, 0.55); }
+.panel-title {
+  font-size: 13px; font-weight: 800; color: var(--accent-gold);
+  margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 9px 13px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.14);
+  font-weight: 800; font-size: 12px; color: #fff; background: #263554;
+  transition: transform 0.08s;
+}
+.btn:active { transform: scale(0.95); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.btn-gold { background: linear-gradient(135deg, #d4af37, #b45309); border-color: #fde68a; box-shadow: 0 3px 10px rgba(212,175,55,0.3); }
+.btn-red { background: linear-gradient(135deg, #e63946, #991b1b); border-color: #fca5a5; }
+.btn-cyan { background: linear-gradient(135deg, #0284c7, #1d4ed8); border-color: #7dd3fc; }
+.btn-purple { background: linear-gradient(135deg, #9333ea, #581c87); border-color: #d8b4fe; }
+.btn-green { background: linear-gradient(135deg, #16a34a, #15803d); border-color: #86efac; }
+.btn-sm { padding: 6px 9px; font-size: 11px; border-radius: 7px; }
+
+.badge {
+  display: inline-block; padding: 2px 6px; border-radius: 5px;
+  font-size: 10px; font-weight: 800; line-height: 1.2; pointer-events: none;
+}
+.b-seirei { background: linear-gradient(135deg,#b45309,#f59e0b); color:#fff; border:1px solid #fef08a; }
+.b-ward { background: linear-gradient(135deg,#6d28d9,#a855f7); color:#fff; border:1px solid #e9d5ff; }
+.b-core { background: linear-gradient(135deg,#0369a1,#0ea5e9); color:#fff; border:1px solid #bae6fd; }
+.b-special { background: linear-gradient(135deg,#be123c,#f43f5e); color:#fff; border:1px solid #fecdd3; }
+.b-normal { background: #334155; color: #cbd5e1; border: 1px solid #475569; }
+
+/* Cards Grid */
+.deck-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+@media (min-width: 680px) { .deck-grid { grid-template-columns: repeat(8, 1fr); } }
+.city-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 7px; }
+.city-card {
+  background: var(--bg-card); border: 1.5px solid var(--border-sub);
+  border-radius: 10px; padding: 6px 5px; text-align: center;
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.city-card:active { transform: scale(0.95); }
+.city-card.cat-seirei { border-color: #f59e0b; background: linear-gradient(180deg, #2b1d09, #162238); }
+.city-card.cat-ward { border-color: #a855f7; background: linear-gradient(180deg, #25103b, #162238); }
+.city-card.cat-core { border-color: #38bdf8; background: linear-gradient(180deg, #0b253c, #162238); }
+.city-card.cat-special { border-color: #f43f5e; background: linear-gradient(180deg, #330d19, #162238); }
+.city-card.in-deck { box-shadow: 0 0 0 2px #22c55e; }
+.city-card.locked { filter: grayscale(1) brightness(0.45); opacity: 0.72; }
+.city-card .cost-tag {
+  position: absolute; top: 3px; left: 3px; width: 19px; height: 19px;
+  border-radius: 50%; background: #7e22ce; border: 1px solid #e9d5ff;
+  font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.city-card .new-tag {
+  position: absolute; top: 3px; right: 3px; background: #dc2626;
+  color: #fff; font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 4px;
+  pointer-events: none;
+}
+.city-card .emblem-box { width: 42px; height: 42px; margin-top: 3px; pointer-events: none; }
+.city-card .cname { font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; pointer-events: none; }
+.city-card .cpref { font-size: 9px; color: var(--text-sub); pointer-events: none; }
+
+/* Filters & Inputs */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+.filter-bar select, .filter-bar input, .pvp-input {
+  background: #0d1526; color: #fff; border: 1px solid var(--border-sub);
+  border-radius: 8px; padding: 7px 9px; font-size: 12px; font-family: inherit;
+}
+.pvp-input { width: 100%; font-weight: 700; }
+.pvp-input:focus { outline: none; border-color: var(--accent-gold); }
+
+/* Story */
+.story-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.story-card {
+  background: #131e33; border: 1px solid var(--border-sub); border-radius: 10px;
+  padding: 10px; display: flex; flex-direction: column; gap: 5px;
+}
+.story-card.cleared { border-color: rgba(34,197,94,0.55); }
+.story-card.boss { border-color: rgba(245,200,76,0.8); background: linear-gradient(135deg, #24180c, #131e33); }
+.story-card.locked-ch { opacity: 0.45; }
+
+/* Gacha */
+.gacha-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; }
+@media (min-width: 600px) { .gacha-tabs { grid-template-columns: repeat(4, 1fr); } }
+.gacha-banner {
+  border-radius: 14px; padding: 16px; text-align: center;
+  border: 2px solid var(--border-gold); margin-bottom: 12px;
+  background: radial-gradient(circle at 50% 20%, #2e1f4d, #0f172a);
+}
+
+/* PvP */
+.pvp-code-display {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 28px; font-weight: 900; letter-spacing: 6px;
+  color: #fde047; text-align: center; padding: 10px;
+  background: #070d1a; border: 2px dashed var(--border-gold);
+  border-radius: 10px; margin: 8px 0; user-select: text;
+}
+.deck-code-box {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px; word-break: break-all; color: #7dd3fc;
+  background: #070d1a; border: 1px solid var(--border-sub);
+  border-radius: 8px; padding: 8px; user-select: text; -webkit-user-select: text;
+}
+
+/* Battle Overlay */
+#battle-screen {
+  position: fixed; inset: 0; z-index: 100; background: #050811;
+  display: flex; flex-direction: column; max-width: 960px; margin: 0 auto;
+}
+.battle-hud-top {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 10px; background: rgba(8,12,24,0.95);
+  border-bottom: 1px solid rgba(212,175,55,0.4); font-size: 12px; flex-shrink: 0; gap: 6px;
+}
+.battle-canvas-wrap { flex: 1; position: relative; overflow: hidden; background: #091220; }
+#battle-canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+.battle-hud-bottom {
+  background: rgba(10,16,30,0.97); border-top: 1px solid rgba(212,175,55,0.4);
+  padding: 6px 8px 8px; flex-shrink: 0;
+}
+.elixir-bar-wrap { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.elixir-track {
+  flex: 1; height: 14px; background: #1e293b; border-radius: 999px;
+  overflow: hidden; border: 1px solid #475569;
+}
+.elixir-fill { height: 100%; background: linear-gradient(90deg, #9333ea, #e879f9); width: 50%; transition: width 0.08s linear; }
+.hand-row { display: grid; grid-template-columns: repeat(4, 1fr) 60px; gap: 5px; align-items: stretch; }
+.hand-card {
+  background: #162238; border: 2px solid #334155; border-radius: 9px;
+  padding: 4px; text-align: center; position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 74px;
+}
+.hand-card.selected { border-color: #f5c84c; transform: translateY(-5px); box-shadow: 0 4px 14px rgba(245,200,76,0.55); }
+.hand-card.unaffordable { opacity: 0.48; }
+.hand-next {
+  background: #0d1526; border: 1px dashed #475569; border-radius: 9px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 9px; color: var(--text-sub); padding: 3px;
+}
+
+/* Seirei Ult Button */
+#ult-btn {
+  position: absolute; left: 10px; bottom: 12px; z-index: 30;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 80px; height: 80px; border-radius: 50%;
+  background: radial-gradient(circle, #f59e0b, #b91c1c);
+  border: 3px solid #fef08a; color: #fff; font-weight: 900; font-size: 11px;
+  box-shadow: 0 0 20px rgba(245,158,11,0.85);
+}
+#ult-btn.charging { background: radial-gradient(circle, #334155, #0f172a); border-color: #64748b; box-shadow: none; opacity: 0.85; }
+
+/* Cut-in */
+#cutin-overlay {
+  position: absolute; inset: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.55); overflow: hidden; pointer-events: none;
+}
+.cutin-band {
+  width: 115%; transform: rotate(-5deg);
+  background: linear-gradient(90deg, #7f1d1d, #dc2626, #f59e0b, #dc2626, #7f1d1d);
+  border-top: 4px solid #fef08a; border-bottom: 4px solid #fef08a;
+  padding: 14px 20px; display: flex; align-items: center; justify-content: center; gap: 14px;
+  box-shadow: 0 0 36px rgba(245,158,11,0.9);
+}
+
+/* Modals */
+.modal-bg {
+  position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.78);
+  display: flex; align-items: center; justify-content: center; padding: 14px;
+}
+.modal-box {
+  background: #101829; border: 1.5px solid var(--border-gold);
+  border-radius: 14px; width: 100%; max-width: 520px; max-height: 88vh;
+  overflow-y: auto; padding: 15px; box-shadow: 0 12px 40px rgba(0,0,0,0.85);
+}
+.modal-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.live-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 8px; }
+.live-field label { display: block; font-size: 10px; color: var(--text-sub); margin-bottom: 2px; font-weight: 700; }
+.live-field input, .live-field textarea {
+  width: 100%; background: #070d1a; color: #fff; border: 1px solid var(--border-sub);
+  border-radius: 7px; padding: 6px 8px; font-size: 12px; font-family: inherit;
+}
+
+/* Toast & Error Banner */
+.toast {
+  position: fixed; top: 54px; left: 50%; transform: translateX(-50%);
+  z-index: 350; background: rgba(15,23,42,0.96); border: 1px solid var(--accent-gold);
+  color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  pointer-events: none; opacity: 0; transition: opacity 0.2s; max-width: 90%; text-align: center;
+}
+.toast.show { opacity: 1; }
+#err-bar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 999;
+  background: rgba(153,27,27,0.92); color: #fecaca; font-size: 10px; padding: 4px 8px;
+  text-align: center; pointer-events: none;
+}
+
+/* Maintenance Overlay */
+#maint-overlay {
+  position: fixed; inset: 0; z-index: 500;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 30%, #1e293b 0%, #050811 80%);
+  padding: 20px; text-align: center;
+}
+.maint-stripe {
+  position: absolute; top: 0; left: 0; right: 0; height: 20px;
+  background: repeating-linear-gradient(-45deg, #facc15, #facc15 16px, #111827 16px, #111827 32px);
+  border-bottom: 3px solid #f59e0b;
+}
+.maint-stripe-bot {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 20px;
+  background: repeating-linear-gradient(-45deg, #facc15, #facc15 16px, #111827 16px, #111827 32px);
+  border-top: 3px solid #f59e0b;
+}
+.maint-card {
+  background: rgba(16, 24, 41, 0.96); border: 2px solid #facc15;
+  border-radius: 16px; padding: 22px 18px; max-width: 420px; width: 100%;
+  box-shadow: 0 12px 44px rgba(0,0,0,0.85);
+}
+.admin-bypass-btn {
+  position: absolute; right: 10px; bottom: 28px;
+  background: rgba(15,23,42,0.8); border: 1px solid #334155;
+  color: #94a3b8; font-size: 10px; padding: 6px 10px; border-radius: 7px;
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">🏯 日本都市決戦ロワイヤル <span id="hdr-ver" class="ver-pill">v6.1</span></div>
+    <div class="resources">
+      <div class="res-pill gem">💎 <span id="res-gem">0</span></div>
+      <div class="res-pill ticket">🎫 <span id="res-ticket">0</span></div>
+      <button type="button" class="btn btn-sm" data-action="open-settings">⚙️ 設定・運営</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOME / STORY -->
+    <section id="tab-home" class="tab-view">
+      <div class="panel panel-gold">
+        <div class="panel-title">
+          <span>🌅 毎日ログインボーナス & 進捗</span>
+          <button type="button" class="btn btn-sm" data-action="open-settings">⚙️ 設定・運営</button>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+          <div>
+            <div style="font-size:12px; color:var(--text-sub);">出身地方：<strong id="home-region" style="color:#fff;">未選択</strong> ／ 図鑑：<strong id="home-dex" style="color:var(--accent-gold);">0 / 815</strong></div>
+            <div style="font-size:11px; color:var(--text-sub); margin-top:2px;">毎日ログインで <strong id="home-login-amt">500ジェム</strong> を獲得！（無料ジェム補給なし）</div>
+          </div>
+          <button type="button" id="btn-login-bonus" class="btn btn-gold" data-action="claim-login">🎁 ログインボーナス受取 (+500💎)</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>⚔️ ストーリーモード（全30章）</span>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span style="font-size:11px; color:#fde047;">10・20・30章でレアチケット！</span>
+            <button type="button" class="btn btn-sm btn-cyan" data-action="start-battle" data-id="0">⚡ 模擬戦（フリー出撃）</button>
+          </div>
+        </div>
+        <div id="story-list" class="story-grid"></div>
+      </div>
+    </section>
+
+    <!-- DECK -->
+    <section id="tab-deck" class="tab-view hidden">
+      <div class="panel panel-gold">
+        <div class="panel-title">
+          <span>🛡️ 出撃デッキ編成（メイン8枚 ＋ 東京23区別枠1区）</span>
+          <span id="deck-rule-status" style="font-size:11px;"></span>
+        </div>
+        <div style="font-size:11px; color:var(--text-sub); margin-bottom:8px;">
+          制限：政令指定都市 <strong>最大1枚</strong> ／ 中核市 <strong>最大2枚</strong> ／ 東京23区は常時パッシブ（レベル上げ廃止・固定ステータス制）
+        </div>
+        <div id="deck-main-grid" class="deck-grid"></div>
+        <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-sub); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="badge b-ward">東京23区パッシブ枠</span>
+            <div id="deck-ward-slot" style="font-size:12px; font-weight:700;">未設定</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-cyan" data-action="auto-deck">✨ おすすめ自動編成</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><span>📦 所持都市一覧（タップで詳細・編成）</span></div>
+        <div class="filter-bar">
+          <select id="own-cat">
+            <option value="all">全区分</option>
+            <option value="seirei">政令指定都市</option>
+            <option value="ward">東京23区</option>
+            <option value="core">中核市</option>
+            <option value="special">特例一般市</option>
+            <option value="normal">一般市</option>
+          </select>
+          <select id="own-sort">
+            <option value="rarity">レア度順</option>
+            <option value="power">戦力順</option>
+            <option value="pop">人口順</option>
+            <option value="name">名前順</option>
+          </select>
+          <input id="own-search" type="text" placeholder="都市名・県名で検索...">
+        </div>
+        <div id="owned-grid" class="city-grid"></div>
+      </div>
+    </section>
+
+    <!-- GACHA -->
+    <section id="tab-gacha" class="tab-view hidden">
+      <div class="gacha-tabs">
+        <button type="button" class="btn btn-sm btn-gold" id="gtab-normal" data-action="gacha-tab" data-id="normal">通常ガチャ</button>
+        <button type="button" class="btn btn-sm" id="gtab-yaminabe" data-action="gacha-tab" data-id="yaminabe">特例闇鍋ガチャ</button>
+        <button type="button" class="btn btn-sm" id="gtab-ward" data-action="gacha-tab" data-id="ward">東京23区確定</button>
+        <button type="button" class="btn btn-sm" id="gtab-ticket" data-action="gacha-tab" data-id="ticket">レアチケット</button>
+      </div>
+      <div id="gacha-stage" class="gacha-banner"></div>
+    </section>
+
+    <!-- QUIZ & MINIGAME -->
+    <section id="tab-games" class="tab-view hidden">
+      <div class="panel panel-gold">
+        <div class="panel-title"><span>🧠 日本地理4択クイズ（正解で 30〜100💎）</span></div>
+        <p style="font-size:12px; color:var(--text-sub); margin-bottom:10px;">
+          全815自治体のデータから出題！連続正解ボーナスで30〜100ジェムを獲得できます。
+        </p>
+        <div id="quiz-area">
+          <button type="button" class="btn btn-cyan" data-action="quiz-start">クイズを出題する</button>
+        </div>
+      </div>
+
+      <div class="panel panel-gold">
+        <div class="panel-title"><span>⚡ 地理ミニゲーム：地方仕分けスプリント（クリアで 300〜400💎）</span></div>
+        <p style="font-size:12px; color:var(--text-sub); margin-bottom:10px;">
+          制限時間35秒以内に実在都市を正しい「地方」へ仕分けよう！<strong>10問以上正解でクリア（300〜400ジェム獲得）</strong>。
+        </p>
+        <div id="minigame-area">
+          <button type="button" class="btn btn-gold" data-action="mg-start">🎮 ミニゲーム開始</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PVP -->
+    <section id="tab-pvp" class="tab-view hidden">
+      <div class="panel panel-gold">
+        <div class="panel-title">
+          <span>🤝 司令官プロフィール & 友達対戦戦績</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px;">
+          <input id="pvp-name-input" class="pvp-input" style="flex:1; min-width:150px;" type="text" maxlength="16" placeholder="司令官名（最大16文字）">
+          <button type="button" class="btn btn-cyan" data-action="pvp-save-name">💾 名前を保存</button>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:var(--text-sub);">
+          <span>🏆 勝利：<strong id="pvp-wins" style="color:#fde047;">0</strong></span>
+          <span>⚔️ 対戦数：<strong id="pvp-games" style="color:#fff;">0</strong></span>
+          <span>💎 本日報酬：<strong id="pvp-daily-reward" style="color:#7dd3fc;">0 / 3回</strong>（勝利+50💎/参加+20💎）</span>
+        </div>
+      </div>
+
+      <div class="panel panel-gold">
+        <div class="panel-title"><span>📋 モード1：デッキコード対戦（オフライン100%動作）</span></div>
+        <div style="margin-bottom:10px;">
+          <div style="font-size:12px; font-weight:800; color:var(--accent-gold); margin-bottom:4px;">📤 自分のデッキコード</div>
+          <div id="pvp-my-deck-code" class="deck-code-box">JCR6-...</div>
+          <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-cyan" data-action="pvp-copy-deck">📋 コードをコピー</button>
+            <button type="button" class="btn btn-sm" data-action="pvp-refresh-deck">🔄 最新デッキで再発行</button>
+          </div>
+        </div>
+        <div style="padding-top:10px; border-top:1px solid var(--border-sub);">
+          <div style="font-size:12px; font-weight:800; color:#fda4af; margin-bottom:6px;">📥 友達のデッキコードを入力して対戦</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+            <input id="pvp-enemy-deck-input" class="pvp-input" style="flex:1; min-width:160px;" type="text" placeholder="JCR6-... を貼り付け">
+            <button type="button" class="btn btn-red" data-action="pvp-start-deckcode">⚔️ 対戦開始！</button>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <span style="font-size:11px; color:var(--text-sub);">お試し強敵コード：</span>
+            <button type="button" class="btn btn-sm btn-purple" data-action="pvp-sample-code" data-id="fukuoka">🔥 福岡＆春日・太宰府連合</button>
+            <button type="button" class="btn btn-sm btn-gold" data-action="pvp-sample-code" data-id="marugame">🍜 丸亀うどん＆大阪最強軍</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><span>🌐 モード2：ルームコード対戦（6桁コード）</span></div>
+        <p style="font-size:11px; color:var(--text-sub); margin-bottom:8px;">
+          同一ブラウザの別タブ間でリアルタイム対戦（BroadcastChannel）できます。相手がいない場合もCPU対戦へ切替可能。
+        </p>
+        <div id="pvp-room-controls">
+          <button type="button" class="btn btn-gold" style="width:100%; margin-bottom:8px;" data-action="pvp-create-room">✨ 部屋を作成して6桁コード発行</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <input id="pvp-room-input" class="pvp-input" style="flex:1; min-width:120px; text-align:center; letter-spacing:4px; text-transform:uppercase;" type="text" maxlength="6" placeholder="6桁コード">
+            <button type="button" class="btn btn-red" data-action="pvp-join-room">⚔️ 入室して対戦</button>
+          </div>
+        </div>
+        <div id="pvp-waiting-area" class="hidden"></div>
+      </div>
+    </section>
+
+    <!-- DEX -->
+    <section id="tab-dex" class="tab-view hidden">
+      <div class="panel">
+        <div class="panel-title">
+          <span>📖 日本全国 都市図鑑（全815自治体）</span>
+          <span id="dex-progress" style="color:var(--accent-gold);">0 / 815</span>
+        </div>
+        <div class="filter-bar">
+          <select id="dex-pref"></select>
+          <select id="dex-cat">
+            <option value="all">全区分</option>
+            <option value="seirei">政令指定都市(20)</option>
+            <option value="ward">東京23区(23)</option>
+            <option value="core">中核市(62)</option>
+            <option value="special">特例一般市(25)</option>
+            <option value="normal">一般市(685)</option>
+          </select>
+          <input id="dex-search" type="text" placeholder="自治体名検索...">
+        </div>
+        <div id="dex-grid" class="city-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button type="button" class="nav-btn active" data-action="switch-tab" data-id="home"><span class="ico">🏯</span>ホーム</button>
+    <button type="button" class="nav-btn" data-action="switch-tab" data-id="deck"><span class="ico">🛡️</span>デッキ</button>
+    <button type="button" class="nav-btn" data-action="switch-tab" data-id="gacha"><span class="ico">🎰</span>ガチャ</button>
+    <button type="button" class="nav-btn" data-action="switch-tab" data-id="games"><span class="ico">🧠</span>稼ぐ</button>
+    <button type="button" class="nav-btn" data-action="switch-tab" data-id="pvp"><span class="ico">🤝</span>友達対戦</button>
+    <button type="button" class="nav-btn" data-action="switch-tab" data-id="dex"><span class="ico">📖</span>図鑑815</button>
+  </nav>
+</div>
+
+<!-- BATTLE SCREEN -->
+<div id="battle-screen" class="hidden">
+  <div class="battle-hud-top">
+    <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+      <strong id="btl-title" style="color:var(--accent-gold);">第1章</strong>
+      <span id="btl-ward-info" style="font-size:10px; color:#d8b4fe; margin-left:6px;"></span>
+    </div>
+    <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+      <button type="button" id="btl-speed-btn" class="btn btn-sm btn-cyan" data-action="btl-speed">1x</button>
+      <button type="button" id="btl-pause-btn" class="btn btn-sm" data-action="btl-pause">⏸</button>
+      <span id="btl-timer" style="font-weight:900; font-size:14px; color:#fff; min-width:42px; text-align:center;">03:00</span>
+      <button type="button" class="btn btn-sm btn-red" data-action="btl-retreat">撤退</button>
+    </div>
+  </div>
+  <div class="battle-canvas-wrap">
+    <canvas id="battle-canvas"></canvas>
+    <button type="button" id="ult-btn" class="hidden" data-action="btl-ult">
+      <span id="ult-city-name" style="font-size:10px; pointer-events:none;">政令市</span>
+      <span style="font-size:12px; pointer-events:none;">⚡必殺技</span>
+      <span id="ult-pct" style="font-size:10px; color:#fef08a; pointer-events:none;">100%</span>
+    </button>
+    <div id="cutin-overlay" class="hidden">
+      <div class="cutin-band">
+        <div id="cutin-emblem" style="width:64px; height:64px; flex-shrink:0;"></div>
+        <div>
+          <div id="cutin-city" style="font-size:13px; font-weight:900; color:#fef08a;"></div>
+          <div id="cutin-skill" style="font-size:20px; font-weight:900; color:#fff; text-shadow:2px 2px 6px #000;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="battle-hud-bottom">
+    <div class="elixir-bar-wrap">
+      <span style="font-size:12px; font-weight:900; color:#e879f9; min-width:44px;">⚡ <span id="btl-elixir">5</span>/10</span>
+      <div class="elixir-track"><div id="btl-elixir-fill" class="elixir-fill"></div></div>
+      <span id="btl-x2" class="hidden" style="font-size:11px; font-weight:900; color:#fde047;">🔥2倍速!</span>
+      <button type="button" id="btl-quick-deploy" class="btn btn-sm btn-green hidden" data-action="btl-quick-deploy">🚀 即出撃</button>
+    </div>
+    <div id="btl-hand" class="hand-row"></div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal-bg" class="modal-bg hidden" data-action="modal-backdrop">
+  <div id="modal-box" class="modal-box"></div>
+</div>
+
+<!-- MAINTENANCE OVERLAY (INITIAL HIDDEN!) -->
+<div id="maint-overlay" class="hidden">
+  <div class="maint-stripe"></div>
+  <div class="maint-card">
+    <div style="font-size:44px; margin-bottom:6px;">⚙️🏯</div>
+    <div style="display:inline-block; background:#facc15; color:#111827; font-weight:900; font-size:11px; padding:3px 10px; border-radius:999px; margin-bottom:8px;">
+      VERSION: <span id="maint-ver">v6.1</span>
+    </div>
+    <h2 style="font-size:20px; font-weight:900; color:#fde047; margin-bottom:8px;">🚧 ただいまメンテナンス中です</h2>
+    <p id="maint-msg" style="font-size:13px; color:#e2e8f0; line-height:1.6; margin-bottom:12px;">
+      バランス調整および新仕様の適用を行っています。完了までしばらくお待ちください。
+    </p>
+    <div style="background:#070d1a; border:1px solid #334155; border-radius:10px; padding:8px; font-size:12px; color:#7dd3fc; margin-bottom:12px;">
+      ⏰ 終了予定：<strong id="maint-eta">まもなく完了</strong>
+    </div>
+    <div style="display:inline-block; background:rgba(34,197,94,0.16); border:1px solid rgba(34,197,94,0.5); color:#86efac; font-size:11px; font-weight:800; padding:5px 12px; border-radius:999px; margin-bottom:14px;">
+      🛡️ セーブデータは安全に保護されています
+    </div>
+    <button type="button" class="btn btn-gold" style="width:100%;" data-action="maint-reload">🔄 再読み込みして確認</button>
+  </div>
+  <button type="button" class="admin-bypass-btn" data-action="maint-bypass">🛠️ 運営バイパス</button>
+  <div class="maint-stripe-bot"></div>
+</div>
+
+<div id="toast" class="toast"></div>
+<div id="err-bar" class="hidden"></div>
+
+<script>
+"use strict";
+
+/* =========================================================================
+   0. グローバルエラー保護 & SafeStorage
+   ========================================================================= */
+window.onerror = function(msg, src, line) {
+  const bar = document.getElementById("err-bar");
+  if (bar) {
+    bar.textContent = "Notice: " + msg + " (L" + line + ")";
+    bar.classList.remove("hidden");
+  }
+  return false;
+};
+
+const SafeStorage = (() => {
+  const mem = {};
+  return {
+    getItem(k) {
+      try {
+        const v = window.localStorage.getItem(k);
+        return v !== null ? v : (k in mem ? mem[k] : null);
+      } catch (e) {
+        return k in mem ? mem[k] : null;
+      }
+    },
+    setItem(k, v) {
+      mem[k] = String(v);
+      try { window.localStorage.setItem(k, String(v)); } catch (e) {}
+    },
+    removeItem(k) {
+      delete mem[k];
+      try { window.localStorage.removeItem(k); } catch (e) {}
+    }
+  };
+})();
+
+/* =========================================================================
+   1. LiveOps 設定（セーブデータとは完全分離）
+   ========================================================================= */
+const DEFAULT_LIVE_CONFIG = {
+  patchId: "v6.1",
+  adminPin: "8150",
+  maintenance: {
+    enabled: false,
+    message: "バランス調整および新仕様の適用を行っています。完了までしばらくお待ちください。",
+    eta: "まもなく完了予定"
+  },
+  patchNotes: "・v6.1 完全安定版＆LiveOpsメンテナンス対応！\n・セーブデータ保護＆引き継ぎコード機能を追加！",
+  apology: { gems: 300, tickets: 0 },
+  battle: { mainHpMult: 1.0, subHpMult: 1.0, elixirMult: 1.0 },
+  gacha: { normalCost: 100, yaminabeCost: 400, wardCost: 1000, seireiRate: 0.01, coreRate: 1.0, specialRate: 15.0 },
+  rewards: { loginGems: 500, quizMult: 1.0, minigameMult: 1.0 },
+  specialCities: {
+    fukuokaMult: 1.5, marugameDodge: 85, marugameHpMult: 0.5, marugameAtkMult: 1.75,
+    kasugaHealMult: 1.0, kasugaAoeTaken: 1.6, dazaifuStun: 1.5, dazaifuSpdMult: 1.0
+  }
+};
+
+function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
+function mergeLiveConfig(base, over) {
+  const res = deepClone(base);
+  if (!over || typeof over !== "object") return res;
+  if (typeof over.patchId === "string" && over.patchId.trim()) res.patchId = over.patchId.trim();
+  if (typeof over.adminPin === "string" && over.adminPin.trim()) res.adminPin = over.adminPin.trim();
+  if (typeof over.patchNotes === "string") res.patchNotes = over.patchNotes;
+  ["maintenance","apology","battle","gacha","rewards","specialCities"].forEach(k => {
+    if (over[k] && typeof over[k] === "object") Object.assign(res[k], over[k]);
+  });
+  return res;
+}
+
+let LIVE_CONFIG = deepClone(DEFAULT_LIVE_CONFIG);
+const LIVEOPS_KEY = "jcr_liveops_override";
+let adminBypass = false;
+let adminUnlocked = false;
+
+/* =========================================================================
+   2. 単一イベントデリゲーション（先頭登録で100%確実に反応）
+   ========================================================================= */
+document.addEventListener("click", (e) => {
+  try {
+    const el = e.target.closest("[data-action]");
+    if (!el || el.disabled) return;
+    const action = el.dataset.action;
+    const id = el.dataset.id || "";
+    handleAction(action, id, e.target, el);
+  } catch (err) {
+    showToast("操作エラーを復旧しました");
+  }
+});
+
+/* =========================================================================
+   3. 全815自治体（全792市＋東京23特別区）コンパクト動的生成
+   ========================================================================= */
+const RAW_PREFS = [
+  "北海道|北海道|札幌 函館 小樽 旭川 室蘭 釧路 帯広 北見 夕張 岩見沢 網走 留萌 苫小牧 稚内 美唄 芦別 江別 赤平 紋別 士別 名寄 三笠 根室 千歳 滝川 砂川 歌志内 深川 富良野 登別 恵庭 伊達 北広島 石狩 北斗",
+  "青森県|東北|青森 弘前 八戸 黒石 五所川原 十和田 三沢 むつ つがる 平川",
+  "岩手県|東北|盛岡 宮古 大船渡 花巻 北上 久慈 遠野 一関 陸前高田 釜石 二戸 八幡平 奥州 滝沢",
+  "宮城県|東北|仙台 石巻 塩竈 気仙沼 白石 名取 角田 多賀城 岩沼 登米 栗原 東松島 大崎 富谷",
+  "秋田県|東北|秋田 能代 横手 大館 男鹿 湯沢 鹿角 由利本荘 潟上 大仙 北秋田 にかほ 仙北",
+  "山形県|東北|山形 米沢 鶴岡 酒田 新庄 寒河江 上山 村山 長井 天童 東根 尾花沢 南陽",
+  "福島県|東北|福島 会津若松 郡山 いわき 白河 須賀川 喜多方 相馬 二本松 田村 南相馬 伊達 本宮",
+  "茨城県|関東|水戸 日立 土浦 古河 石岡 結城 龍ケ崎 下妻 常総 常陸太田 高萩 北茨城 笠間 取手 牛久 つくば ひたちなか 鹿嶋 潮来 守谷 常陸大宮 那珂 筑西 坂東 稲敷 かすみがうら 桜川 神栖 行方 鉾田 つくばみらい 小美玉",
+  "栃木県|関東|宇都宮 足利 栃木 佐野 鹿沼 日光 小山 真岡 大田原 矢板 那須塩原 さくら 那須烏山 下野",
+  "群馬県|関東|前橋 高崎 桐生 伊勢崎 太田 沼田 館林 渋川 藤岡 富岡 安中 みどり",
+  "埼玉県|関東|さいたま 川越 熊谷 川口 行田 秩父 所沢 飯能 加須 本庄 東松山 春日部 狭山 羽生 鴻巣 深谷 上尾 草加 越谷 蕨 戸田 入間 朝霞 志木 和光 新座 桶川 久喜 北本 八潮 富士見 三郷 蓮田 坂戸 幸手 鶴ヶ島 日高 吉川 ふじみ野 白岡",
+  "千葉県|関東|千葉 銚子 市川 船橋 館山 木更津 松戸 野田 茂原 成田 佐倉 東金 旭 習志野 柏 勝浦 市原 流山 八千代 我孫子 鴨川 鎌ケ谷 君津 富津 浦安 四街道 袖ケ浦 八街 印西 白井 富里 南房総 匝瑳 香取 山武 いすみ 大網白里",
+  "東京都|関東|八王子 立川 武蔵野 三鷹 青梅 府中 昭島 調布 町田 小金井 小平 日野 東村山 国分寺 国立 福生 狛江 東大和 清瀬 東久留米 武蔵村山 多摩 稲城 羽村 あきる野 西東京",
+  "神奈川県|関東|横浜 川崎 相模原 横須賀 平塚 鎌倉 藤沢 小田原 茅ヶ崎 逗子 三浦 秦野 厚木 大和 伊勢原 海老名 座間 南足柄 綾瀬",
+  "新潟県|中部|新潟 長岡 三条 柏崎 新発田 小千谷 加茂 十日町 見附 村上 燕 糸魚川 妙高 五泉 上越 阿賀野 佐渡 魚沼 南魚沼 胎内",
+  "富山県|中部|富山 高岡 魚津 氷見 滑川 黒部 砺波 小矢部 南砺 射水",
+  "石川県|中部|金沢 七尾 小松 輪島 珠洲 加賀 羽咋 かほく 白山 能美 野々市",
+  "福井県|中部|福井 敦賀 小浜 大野 勝山 鯖江 あわら 越前 坂井",
+  "山梨県|中部|甲府 富士吉田 都留 山梨 大月 韮崎 南アルプス 北杜 甲斐 笛吹 上野原 甲州 中央",
+  "長野県|中部|長野 松本 上田 岡谷 飯田 諏訪 須坂 小諸 伊那 駒ヶ根 中野 大町 飯山 茅野 塩尻 佐久 千曲 東御 安曇野",
+  "岐阜県|中部|岐阜 大垣 高山 多治見 関 中津川 美濃 瑞浪 羽島 恵那 美濃加茂 土岐 各務原 可児 山県 瑞穂 飛騨 本巣 郡上 下呂 海津",
+  "静岡県|中部|静岡 浜松 沼津 熱海 三島 富士宮 伊東 島田 富士 磐田 焼津 掛川 藤枝 御殿場 袋井 下田 裾野 湖西 伊豆 御前崎 菊川 伊豆の国 牧之原",
+  "愛知県|中部|名古屋 豊橋 岡崎 一宮 瀬戸 半田 春日井 豊川 津島 碧南 刈谷 豊田 安城 西尾 蒲郡 犬山 常滑 江南 小牧 稲沢 新城 東海 大府 知多 知立 尾張旭 高浜 岩倉 豊明 日進 田原 愛西 清須 北名古屋 弥富 みよし あま 長久手",
+  "三重県|近畿|津 四日市 伊勢 松阪 桑名 鈴鹿 名張 尾鷲 亀山 鳥羽 熊野 いなべ 志摩 伊賀",
+  "滋賀県|近畿|大津 彦根 長浜 近江八幡 草津 守山 栗東 甲賀 野洲 湖南 高島 東近江 米原",
+  "京都府|近畿|京都 福知山 舞鶴 綾部 宇治 宮津 亀岡 城陽 向日 長岡京 八幡 京田辺 京丹後 南丹 木津川",
+  "大阪府|近畿|大阪 堺 岸和田 豊中 池田 吹田 泉大津 高槻 貝塚 守口 枚方 茨木 八尾 泉佐野 富田林 寝屋川 河内長野 松原 大東 和泉 箕面 柏原 羽曳野 門真 摂津 高石 藤井寺 東大阪 泉南 四條畷 交野 大阪狭山 阪南",
+  "兵庫県|近畿|神戸 姫路 尼崎 明石 西宮 洲本 芦屋 伊丹 相生 豊岡 加古川 赤穂 西脇 宝塚 三木 高砂 川西 小野 三田 加西 丹波篠山 養父 丹波 南あわじ 朝来 淡路 宍粟 加東 たつの",
+  "奈良県|近畿|奈良 大和高田 大和郡山 天理 橿原 桜井 五條 御所 生駒 香芝 葛城 宇陀",
+  "和歌山県|近畿|和歌山 海南 橋本 有田 御坊 田辺 新宮 紀の川 岩出",
+  "鳥取県|中国|鳥取 米子 倉吉 境港",
+  "島根県|中国|松江 浜田 出雲 益田 大田 安来 江津 雲南",
+  "岡山県|中国|岡山 倉敷 津山 玉野 笠岡 井原 総社 高梁 新見 備前 瀬戸内 赤磐 真庭 美作 浅口",
+  "広島県|中国|広島 呉 竹原 三原 尾道 福山 府中 三次 庄原 大竹 東広島 廿日市 安芸高田 江田島",
+  "山口県|中国|下関 宇部 山口 萩 防府 下松 岩国 光 長門 柳井 美祢 周南 山陽小野田",
+  "徳島県|四国|徳島 鳴門 小松島 阿南 吉野川 阿波 美馬 三好",
+  "香川県|四国|高松 丸亀 坂出 善通寺 観音寺 さぬき 東かがわ 三豊",
+  "愛媛県|四国|松山 今治 宇和島 八幡浜 新居浜 西条 大洲 伊予 四国中央 西予 東温",
+  "高知県|四国|高知 室戸 安芸 南国 土佐 須崎 宿毛 土佐清水 四万十 香南 香美",
+  "福岡県|九州沖縄|北九州 福岡 大牟田 久留米 直方 飯塚 田川 柳川 八女 筑後 大川 行橋 豊前 中間 小郡 筑紫野 春日 大野城 宗像 太宰府 古賀 福津 うきは 宮若 嘉麻 朝倉 みやま 糸島 那珂川",
+  "佐賀県|九州沖縄|佐賀 唐津 鳥栖 多久 伊万里 武雄 鹿島 小城 嬉野 神埼",
+  "長崎県|九州沖縄|長崎 佐世保 島原 諫早 大村 平戸 松浦 対馬 壱岐 五島 西海 雲仙 南島原",
+  "熊本県|九州沖縄|熊本 八代 人吉 荒尾 水俣 玉名 山鹿 菊池 宇土 上天草 宇城 阿蘇 天草 合志",
+  "大分県|九州沖縄|大分 別府 中津 日田 佐伯 臼杵 津久見 竹田 豊後高田 杵築 宇佐 豊後大野 由布 国東",
+  "宮崎県|九州沖縄|宮崎 都城 延岡 日南 小林 日向 串間 西都 えびの",
+  "鹿児島県|九州沖縄|鹿児島 鹿屋 枕崎 阿久根 出水 指宿 西之表 垂水 薩摩川内 日置 曽於 霧島 いちき串木野 南さつま 志布志 奄美 南九州 伊佐 姶良",
+  "沖縄県|九州沖縄|那覇 宜野湾 石垣 浦添 名護 糸満 沖縄 豊見城 うるま 宮古島 南城"
+].map(l => l.split("|"));
+
+const SEIREI_MAP = {
+  "札幌市": { pop:197, den:1750, fx:"sapporo", ult:"大雪原・ホワイトアウト", desc:"吹雪＆氷柱で敵全体を凍結・大ダメージ", role:"ranged" },
+  "仙台市": { pop:109, den:1390, fx:"sendai", ult:"独眼竜・三日月閃", desc:"伊達三日月斬撃で前方貫通の大ダメージ", role:"melee" },
+  "さいたま市": { pop:134, den:6170, fx:"saitama", ult:"新幹線クロスオーバー", desc:"縦横無尽の高速レーザーで敵陣を焼き払う", role:"ranged" },
+  "千葉市": { pop:98, den:3600, fx:"chiba", ult:"幕張フォトン・バースト", desc:"幕張レーザー＆落花生散弾の広範囲爆撃", role:"aoe" },
+  "横浜市": { pop:377, den:8600, fx:"yokohama", ult:"みなとみらい錨砲撃", desc:"港湾アンカー砲で敵全体へ超重撃", role:"aoe" },
+  "川崎市": { pop:154, den:10800, fx:"kawasaki", ult:"京浜工業フレアストーム", desc:"工業フレア爆撃で敵全体を焼き払う", role:"aoe" },
+  "相模原市": { pop:72, den:2200, fx:"sagamihara", ult:"はやぶさ軌道衛星砲", desc:"宇宙からの衛星レーザーで敵を撃ち抜く", role:"ranged" },
+  "新潟市": { pop:78, den:1070, fx:"niigata", ult:"越後豪雪・黄金稲穂斬", desc:"豪雪で敵を凍結＆味方回復", role:"melee" },
+  "静岡市": { pop:68, den:480, fx:"shizuoka", ult:"霊峰富士・マグマ噴火", desc:"富士溶岩弾を戦場へ降らせ大爆発", role:"aoe" },
+  "浜松市": { pop:78, den:500, fx:"hamamatsu", ult:"サウンド・ターボ突撃", desc:"音波＆ターボ突撃で味方全員加速＋敵大ダメ", role:"rush" },
+  "名古屋市": { pop:233, den:7130, fx:"nagoya", ult:"黄金鯱・天守雷撃", desc:"金シャチ雷撃で敵全体を感電スタン＆大ダメ", role:"aoe" },
+  "京都市": { pop:144, den:1740, fx:"kyoto", ult:"千本鳥居・紅蓮結界", desc:"紅蓮結界で敵を焼き払い味方全員にシールド", role:"support" },
+  "大阪市": { pop:277, den:12300, fx:"osaka", ult:"通天閣ビーム＆たこ焼きメテオ", desc:"圧倒的火力のメテオとビームの複合砲撃", role:"aoe" },
+  "堺市": { pop:82, den:5460, fx:"sakai", ult:"大仙古墳・重力崩壊", desc:"古墳重力波で敵を圧縮大ダメージ", role:"aoe" },
+  "神戸市": { pop:151, den:2710, fx:"kobe", ult:"ポートタワー閃光砲", desc:"閃光貫通レーザーで敵前線を一掃", role:"ranged" },
+  "岡山市": { pop:72, den:910, fx:"okayama", ult:"晴れの国・桃太郎斬", desc:"桃太郎斬撃波で敵前線を一掃", role:"melee" },
+  "広島市": { pop:119, den:1310, fx:"hiroshima", ult:"厳島・朱雀炎舞", desc:"朱雀の炎で敵を焼き払い味方HPを回復", role:"ranged" },
+  "北九州市": { pop:92, den:1880, fx:"kitakyushu", ult:"製鉄溶鉱炉プラズマ砲", desc:"超高温プラズマ砲で敵城にも大ダメージ", role:"aoe" },
+  "福岡市": { pop:164, den:4780, fx:"fukuoka", ult:"博多屋台＆福岡タワー・メテオ", desc:"基礎HP・ATK1.5倍！黄金メテオ＋味方強化", role:"melee" },
+  "熊本市": { pop:74, den:1890, fx:"kumamoto", ult:"阿蘇マグマ＆鉄壁衝", desc:"阿蘇の業火で敵を焼き、自軍の防御を強化", role:"melee" }
+};
+
+const CORE_SET = new Set("旭川 函館 青森 八戸 盛岡 秋田 山形 福島 郡山 いわき 水戸 宇都宮 前橋 高崎 川越 川口 越谷 船橋 柏 八王子 横須賀 富山 金沢 福井 甲府 長野 松本 岐阜 豊橋 岡崎 一宮 豊田 大津 豊中 吹田 高槻 枚方 八尾 寝屋川 東大阪 姫路 尼崎 明石 西宮 奈良 和歌山 鳥取 松江 倉敷 呉 福山 下関 高松 松山 高知 久留米 長崎 佐世保 大分 宮崎 鹿児島 那覇".split(" ").map(s => s + "市"));
+const CORE5_FX = { "鹿児島市":"kagoshima", "宇都宮市":"utsunomiya", "金沢市":"kanazawa", "久留米市":"kurume", "高松市":"takamatsu" };
+
+const SPECIAL25_MAP = {
+  "丸亀市": { pop:10.9, den:970, role:"rush", fx:"marugame", skill:"85%見切り（完全回避）＆超火力うどん連撃", weak:"HPが通常の半分（直撃に極端に脆い）" },
+  "春日市": { pop:11.1, den:7850, role:"support", fx:"kasuga", skill:"周囲味方を高回復＆攻撃バフ＆シールド付与", weak:"市域の狭さにより範囲被ダメ1.6倍＆射程短め" },
+  "太宰府市": { pop:7.3, den:2460, role:"support", fx:"dazaifu", skill:"味方全体攻撃強化＆敵スタン紫電落雷", weak:"参拝混雑による鈍足＆攻撃後硬直" },
+  "つくば市": { pop:25.5, den:900, role:"ranged", fx:"core", skill:"研究学園レーザー（超遠距離砲撃）", weak:"接近戦に弱い" },
+  "浦安市": { pop:17.1, den:9900, role:"support", fx:"core", skill:"夢のパレード（味方速度UP）", weak:"自身の直接火力が低い" },
+  "武蔵野市": { pop:15.0, den:13600, role:"ranged", fx:"core", skill:"吉祥寺カルチャー波（高火力遠撃）", weak:"コストが重め(6)" },
+  "鎌倉市": { pop:17.2, den:4330, role:"melee", fx:"core", skill:"鎌倉武士の気迫（高耐久＆高火力）", weak:"移動速度が遅め" },
+  "熱海市": { pop:3.3, den:540, role:"aoe", fx:"core", skill:"熱海温泉スチーム（範囲熱湯攻撃）", weak:"HPが低め" },
+  "日光市": { pop:7.5, den:52, role:"support", fx:"core", skill:"東照宮の威光（味方防御オーラ）", weak:"移動速度が極端に遅い" },
+  "伊勢市": { pop:12.0, den:575, role:"support", fx:"core", skill:"神宮の浄化（味方中回復）", weak:"自身の直接火力が低い" },
+  "別府市": { pop:11.3, den:900, role:"aoe", fx:"core", skill:"地獄めぐり間欠泉（周囲範囲攻撃）", weak:"射程が短く前線に出る必要がある" },
+  "由布市": { pop:3.2, den:100, role:"support", fx:"core", skill:"湯布院の癒し（味方回復＆バフ）", weak:"HPが低め" },
+  "石垣市": { pop:4.8, den:210, role:"rush", fx:"core", skill:"八重山トロピカル強襲（高速連撃）", weak:"HPがやや低め" },
+  "宮古島市": { pop:5.3, den:260, role:"aoe", fx:"core", skill:"宮古ブルー衝撃波（広範囲大ダメ）", weak:"コストが重め(5)" },
+  "夕張市": { pop:0.7, den:9, role:"aoe", fx:"core", skill:"夕張メロン爆弾（低コスト2で特大爆発）", weak:"HPが極端に低い" },
+  "稚内市": { pop:3.2, den:42, role:"ranged", fx:"core", skill:"最北端ブリザード（遠距離氷撃）", weak:"攻撃間隔が長い" },
+  "根室市": { pop:2.4, den:48, role:"ranged", fx:"core", skill:"納沙布の暁砲（超長射程狙撃）", weak:"HPが非常に低い" },
+  "佐渡市": { pop:5.1, den:60, role:"melee", fx:"core", skill:"佐渡金山・黄金斬（高火力斬撃）", weak:"移動速度が遅い" },
+  "出雲市": { pop:17.2, den:275, role:"support", fx:"core", skill:"縁結びの祈り（出撃時コスト1返還）", weak:"単体戦闘力が低い" },
+  "萩市": { pop:4.3, den:62, role:"rush", fx:"core", skill:"維新の志士突撃（高速高火力）", weak:"防御面が薄い" },
+  "尾道市": { pop:13.0, den:455, role:"ranged", fx:"core", skill:"坂道スナイプ（高所からの狙撃）", weak:"接近戦に弱い" },
+  "今治市": { pop:15.1, den:360, role:"melee", fx:"core", skill:"村上水軍・鉄壁衝（高耐久タンク）", weak:"攻撃速度が遅い" },
+  "長久手市": { pop:6.2, den:2880, role:"rush", fx:"core", skill:"小牧・長久手の奇襲（高機動連撃）", weak:"HPが低め" },
+  "芦屋市": { pop:9.3, den:5040, role:"support", fx:"core", skill:"六麓荘の威光（高耐久シールド）", weak:"自身のHPが低い" },
+  "天理市": { pop:6.3, den:730, role:"melee", fx:"core", skill:"大和の結束（高耐久＆範囲反撃）", weak:"移動速度が遅い" }
+};
+
+const WARD23_DATA = [
+  { name:"千代田区", pop:6.8, den:5800, desc:"エリクサー回復速度 +22%", eff:{ elixirMult:1.22 } },
+  { name:"中央区", pop:17.5, den:17100, desc:"初期コスト +2 ＆ 味方クリティカル +15%", eff:{ startElixir:2, critAdd:0.15 } },
+  { name:"港区", pop:26.2, den:12800, desc:"味方全ユニットの攻撃力 +18%", eff:{ atkMult:1.18 } },
+  { name:"新宿区", pop:35.0, den:19200, desc:"味方の範囲攻撃ダメージ +22%", eff:{ aoeMult:1.22 } },
+  { name:"文京区", pop:24.2, den:21400, desc:"政令市必殺技ゲージ速度 +30%", eff:{ ultMult:1.30 } },
+  { name:"台東区", pop:21.5, den:21200, desc:"味方近接ユニット攻撃力 +20%", eff:{ meleeAtk:1.20 } },
+  { name:"墨田区", pop:27.8, den:20100, desc:"自軍タワーの攻撃力 +25%", eff:{ towerAtk:1.25 } },
+  { name:"江東区", pop:53.5, den:12500, desc:"味方移動速度 +15% ＆ 城ダメ +12%", eff:{ spdMult:1.15, siegeMult:1.12 } },
+  { name:"品川区", pop:42.3, den:18500, desc:"味方遠距離ユニット攻撃力 +20%", eff:{ rangedAtk:1.20 } },
+  { name:"目黒区", pop:28.5, den:19400, desc:"味方全ユニット回避率 +10%", eff:{ dodgeAdd:0.10 } },
+  { name:"大田区", pop:74.5, den:12000, desc:"味方全ユニットHP +16%", eff:{ hpMult:1.16 } },
+  { name:"世田谷区", pop:94.0, den:16200, desc:"自軍城＆味方HP +22%", eff:{ hpMult:1.14, towerHp:1.22 } },
+  { name:"渋谷区", pop:24.3, den:16100, desc:"味方移動・攻撃速度 +16%", eff:{ spdMult:1.16, aspdMult:1.16 } },
+  { name:"中野区", pop:34.6, den:22200, desc:"味方の支援・回復効果 +20%", eff:{ healMult:1.20 } },
+  { name:"杉並区", pop:59.0, den:17300, desc:"自軍城のHP自動回復（毎秒35）", eff:{ towerRegen:35 } },
+  { name:"豊島区", pop:30.2, den:23200, desc:"コスト3以下の味方攻撃力 +24%", eff:{ lowCostAtk:1.24 } },
+  { name:"北区", pop:35.8, den:17400, desc:"味方の被ダメージ 12%軽減", eff:{ dmgRed:0.12 } },
+  { name:"荒川区", pop:22.0, den:21600, desc:"エリクサー回復 +14% ＆ HP +8%", eff:{ elixirMult:1.14, hpMult:1.08 } },
+  { name:"板橋区", pop:58.5, den:18100, desc:"味方攻撃力 +10% ＆ HP +10%", eff:{ atkMult:1.10, hpMult:1.10 } },
+  { name:"練馬区", pop:75.2, den:15600, desc:"味方回復 +25% ＆ 城HP +15%", eff:{ healMult:1.25, towerHp:1.15 } },
+  { name:"足立区", pop:69.5, den:13000, desc:"味方突撃ユニット火力 +25%", eff:{ rushAtk:1.25 } },
+  { name:"葛飾区", pop:45.6, den:13100, desc:"自軍タワー攻撃速度 +22%", eff:{ towerAspd:1.22 } },
+  { name:"江戸川区", pop:69.2, den:13900, desc:"残り60秒2倍速時、味方能力 +20%", eff:{ overtimeBoost:1.20 } }
+];
+
+const CITIES = [];
+const CITY_BY_ID = {};
+const CITY_BY_NAME = {};
+
+function strHash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return Math.abs(h);
+}
+
+(function buildAll815() {
+  let idNum = 1;
+  RAW_PREFS.forEach(([pref, region, listStr]) => {
+    listStr.split(" ").forEach(raw => {
+      const fullName = raw + "市";
+      const id = "C" + String(idNum++).padStart(3, "0");
+      const h = strHash(pref + fullName);
+      let cat = "normal", pop = 2.0 + (h % 220) / 10, den = 180 + (h % 4500);
+      let role = ["melee","ranged","aoe","rush","support"][h % 5];
+      let fx = "normal", skill = "地方自治の結束（標準攻撃）", weak = "", ultName = "";
+
+      if (SEIREI_MAP[fullName]) {
+        const s = SEIREI_MAP[fullName];
+        cat = "seirei"; pop = s.pop; den = s.den; role = s.role; fx = s.fx;
+        skill = s.desc; ultName = s.ult;
+      } else if (CORE_SET.has(fullName)) {
+        cat = "core"; pop = 22 + (h % 45); den = 1200 + (h % 5800);
+        fx = CORE5_FX[fullName] || "core";
+        skill = CORE5_FX[fullName] ? "中核市・固有専用演出＆高火力スキル" : "中核市オーラ（範囲重撃＆高耐久）";
+      } else if (SPECIAL25_MAP[fullName]) {
+        const sp = SPECIAL25_MAP[fullName];
+        cat = "special"; pop = sp.pop; den = sp.den; role = sp.role; fx = sp.fx;
+        skill = sp.skill; weak = sp.weak;
+      }
+
+      const popFactor = Math.log10(Math.max(1.2, pop) + 1);
+      const denFactor = Math.min(1.35, 0.75 + Math.log10(Math.max(50, den)) * 0.14);
+      const mult = cat === "seirei" ? 1.75 : (cat === "special" ? 1.55 : (cat === "core" ? 1.32 : 1.0));
+      let hp = Math.round((420 + popFactor * 360) * mult);
+      let atk = Math.round((78 + popFactor * 68) * denFactor * mult);
+      let aspd = Number((0.95 + (denFactor - 0.8) * 0.65).toFixed(2));
+      let spd = Number((0.085 + (role === "rush" ? 0.045 : role === "melee" ? 0.01 : 0)).toFixed(3));
+      let range = role === "ranged" ? 0.24 : (role === "support" ? 0.20 : (role === "aoe" ? 0.17 : 0.065));
+      let cost = cat === "seirei" ? 6 : (cat === "core" ? 5 : (cat === "special" ? 4 : Math.max(2, Math.min(5, Math.round(2.3 + popFactor * 1.1)))));
+
+      if (fullName === "福岡市") { hp = Math.round(hp * 1.5); atk = Math.round(atk * 1.5); }
+      if (fullName === "丸亀市") { hp = Math.round(hp * 0.5); atk = Math.round(atk * 1.75); aspd = 1.35; cost = 4; }
+      if (fullName === "春日市") { hp = Math.round(hp * 1.05); atk = Math.round(atk * 0.85); range = 0.15; cost = 4; }
+      if (fullName === "太宰府市") { spd = 0.045; aspd = 0.55; atk = Math.round(atk * 1.35); range = 0.22; cost = 5; }
+      if (fullName === "夕張市") { hp = Math.round(hp * 0.45); atk = Math.round(atk * 1.6); cost = 2; }
+      if (fullName === "武蔵野市") { cost = 6; }
+
+      const obj = { id, name: fullName, pref, region, cat, pop: Number(pop.toFixed(1)), den: Math.round(den), role, fx, skill, weak, ultName, baseHp: hp, baseAtk: atk, aspd, spd, range, cost, hash: h };
+      CITIES.push(obj);
+      CITY_BY_ID[id] = obj;
+      if (!CITY_BY_NAME[fullName]) CITY_BY_NAME[fullName] = obj;
+    });
+  });
+
+  WARD23_DATA.forEach(w => {
+    const id = "C" + String(idNum++).padStart(3, "0");
+    const obj = {
+      id, name: w.name, pref: "東京都", region: "関東", cat: "ward",
+      pop: w.pop, den: w.den, role: "passive", fx: "ward",
+      skill: "【常時パッシブ】" + w.desc, weak: "", ultName: "",
+      wardEff: w.eff, baseHp: 0, baseAtk: 0, aspd: 0, spd: 0, range: 0, cost: 0, hash: strHash("東京都" + w.name)
+    };
+    CITIES.push(obj);
+    CITY_BY_ID[id] = obj;
+    CITY_BY_NAME[w.name] = obj;
+  });
+})();
+
+/* =========================================================================
+   4. 市旗風エンブレム SVG & Canvas 描画
+   ========================================================================= */
+const WA_PALETTES = [
+  ["#1e3a8a","#f5c84c","#ffffff"], ["#991b1b","#fde047","#ffffff"],
+  ["#065f46","#facc15","#ecfdf5"], ["#581c87","#f59e0b","#faf5ff"],
+  ["#0f172a","#38bdf8","#f8fafc"], ["#7c2d12","#fb923c","#fff7ed"],
+  ["#115e59","#2dd4bf","#f0fdfa"], ["#831843","#f472b6","#fdf2f8"]
+];
+function getEmblemColors(city) {
+  if (city.cat === "seirei") return ["#1c1917", "#f5c84c", "#ef4444"];
+  if (city.cat === "ward") return ["#2e1065", "#c084fc", "#fef08a"];
+  return WA_PALETTES[city.hash % WA_PALETTES.length];
+}
+function getEmblemSVG(city, size = 42) {
+  const [bg, fg, acc] = getEmblemColors(city);
+  const s = city.hash % 6;
+  let inner = "";
+  if (s === 0) inner = `<circle cx="32" cy="32" r="18" fill="none" stroke="${fg}" stroke-width="4"/><circle cx="32" cy="32" r="7" fill="${acc}"/>`;
+  else if (s === 1) inner = `<polygon points="32,10 52,32 32,54 12,32" fill="none" stroke="${fg}" stroke-width="4"/><polygon points="32,20 42,32 32,44 22,32" fill="${acc}"/>`;
+  else if (s === 2) inner = `<path d="M12,42 Q22,26 32,42 T52,42" fill="none" stroke="${fg}" stroke-width="4.5"/><circle cx="32" cy="22" r="8" fill="${acc}"/>`;
+  else if (s === 3) inner = `<polygon points="32,10 38,24 53,24 41,33 45,48 32,39 19,48 23,33 11,24 26,24" fill="${fg}"/><circle cx="32" cy="32" r="5" fill="${bg}"/>`;
+  else if (s === 4) inner = `<polygon points="10,46 32,14 54,46" fill="none" stroke="${fg}" stroke-width="4"/><polygon points="22,46 32,28 42,46" fill="${acc}"/>`;
+  else inner = `<circle cx="25" cy="32" r="12" fill="none" stroke="${fg}" stroke-width="3.5"/><circle cx="39" cy="32" r="12" fill="none" stroke="${acc}" stroke-width="3.5"/>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" style="pointer-events:none;"><circle cx="32" cy="32" r="30" fill="${bg}" stroke="${fg}" stroke-width="2.5"/>${inner}</svg>`;
+}
+function drawEmblemCanvas(ctx, city, x, y, r) {
+  const [bg, fg, acc] = getEmblemColors(city);
+  ctx.save(); ctx.translate(x, y);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = bg; ctx.fill();
+  ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.strokeStyle = fg; ctx.stroke();
+  const s = city.hash % 4;
+  ctx.fillStyle = acc; ctx.strokeStyle = fg;
+  if (s === 0) {
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.52, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.24, 0, Math.PI * 2); ctx.fill();
+  } else if (s === 1) {
+    ctx.beginPath(); ctx.moveTo(0, -r*0.62); ctx.lineTo(r*0.62, 0); ctx.lineTo(0, r*0.62); ctx.lineTo(-r*0.62, 0); ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2); ctx.fill();
+  } else if (s === 2) {
+    ctx.beginPath(); ctx.moveTo(-r*0.55, r*0.35); ctx.lineTo(0, -r*0.55); ctx.lineTo(r*0.55, r*0.35); ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, r*0.1, r*0.2, 0, Math.PI*2); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.arc(r*0.15, 0, r*0.48, 0.3, Math.PI*2 - 0.3); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-r*0.15, 0, r*0.22, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* =========================================================================
+   5. セーブデータ & ストーリー30章
+   ========================================================================= */
+const SAVE_KEY = "jcr_save_master";
+const LEGACY_KEYS = ["jcr_v6_4_save", "jcr_v6_3_save", "jcr_v6_save"];
+let state = {
+  schemaVersion: 6, region: "", gems: 200, tickets: 1, lastLogin: "",
+  owned: {}, deck: [], wardId: "", clearedMax: 0,
+  playerName: "名無しの司令官", pvpWins: 0, pvpGames: 0, pvpRewardDate: "", pvpRewardCount: 0,
+  claimedPatches: []
+};
+
+function saveGame() { SafeStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
+function repairState() {
+  if (!state || typeof state !== "object") state = {};
+  state.schemaVersion = 6;
+  if (typeof state.gems !== "number" || Number.isNaN(state.gems)) state.gems = 200;
+  if (typeof state.tickets !== "number" || Number.isNaN(state.tickets)) state.tickets = 1;
+  if (typeof state.clearedMax !== "number" || Number.isNaN(state.clearedMax)) state.clearedMax = 0;
+  if (typeof state.playerName !== "string" || !state.playerName.trim()) state.playerName = "名無しの司令官";
+  if (!Array.isArray(state.claimedPatches)) state.claimedPatches = [];
+  const validOwned = {};
+  if (state.owned && typeof state.owned === "object") {
+    Object.keys(state.owned).forEach(id => { if (CITY_BY_ID[id]) validOwned[id] = true; });
+  }
+  state.owned = validOwned;
+  if (state.wardId && (!CITY_BY_ID[state.wardId] || !state.owned[state.wardId])) state.wardId = "";
+  state.deck = [...new Set((Array.isArray(state.deck) ? state.deck : []).filter(id => CITY_BY_ID[id] && state.owned[id] && CITY_BY_ID[id].cat !== "ward"))].slice(0, 8);
+}
+
+function loadGame() {
+  try {
+    let raw = SafeStorage.getItem(SAVE_KEY);
+    if (!raw) {
+      for (const k of LEGACY_KEYS) {
+        const old = SafeStorage.getItem(k);
+        if (old) { raw = old; break; }
+      }
+    }
+    if (raw) state = Object.assign(state, JSON.parse(raw));
+  } catch (e) {}
+  repairState();
+  saveGame();
+}
+
+function getCityStats(city) {
+  let hp = city.baseHp, atk = city.baseAtk;
+  const sc = LIVE_CONFIG.specialCities || DEFAULT_LIVE_CONFIG.specialCities;
+  if (city.name === "福岡市") {
+    const r = (sc.fukuokaMult || 1.5) / 1.5;
+    hp = Math.round(hp * r); atk = Math.round(atk * r);
+  } else if (city.name === "丸亀市") {
+    hp = Math.round(hp * ((sc.marugameHpMult || 0.5) / 0.5));
+    atk = Math.round(atk * ((sc.marugameAtkMult || 1.75) / 1.75));
+  }
+  return { hp, atk, power: city.cat === "ward" ? 1500 : Math.round(hp * 0.4 + atk * 2.5) };
+}
+
+const STORY_CHAPTERS = Array.from({ length: 30 }, (_, i) => {
+  const ch = i + 1;
+  const regions = ["北海道","東北","関東","中部","近畿","中国","四国","九州沖縄"];
+  const isBoss = (ch % 10 === 0);
+  const titles = [
+    "北海道開拓戦","道南海峡防衛","東北みちのく進軍","奥羽山脈の攻防","北関東の雷鳴",
+    "房総・常総激突","武蔵野台地戦","相模湾攻城戦","甲信越・雪国の陣","政令市・札幌＆仙台連合",
+    "北陸・加賀百万石","東海道・駿河の炎","尾張・三河の覇権","琵琶湖・近江防衛","古都・奈良京都戦",
+    "摂津・河内大合戦","播磨・瀬戸内海戦","山陰・出雲の神域","山陽・安芸の厳島","西日本・大阪＆福岡決戦",
+    "讃岐・うどんの嵐","伊予・土佐の海風","関門海峡突破戦","筑紫・太宰府の雷","肥後・阿蘇の業火",
+    "薩摩・桜島噴火戦","琉球・首里の誇り","首都圏包囲網","東京23区・副都心防衛戦","最終決戦・首都東京大連合"
+  ];
+  return {
+    ch, title: titles[i], region: regions[Math.floor((i * 8) / 30)], isBoss,
+    gemReward: isBoss ? 300 : 120 + ch * 5, ticketReward: isBoss ? 1 : 0,
+    hpScale: 1 + i * 0.06, atkScale: 1 + i * 0.035,
+    enemyWard: ch >= 15 ? WARD23_DATA[(ch * 3) % 23].name : ""
+  };
+});
+
+/* =========================================================================
+   6. UI ヘルパー・モーダル・タブ切替
+   ========================================================================= */
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+function openModal(html, lockBackdrop = false) {
+  const bg = document.getElementById("modal-bg");
+  bg.dataset.locked = lockBackdrop ? "1" : "0";
+  document.getElementById("modal-box").innerHTML = html;
+  bg.classList.remove("hidden");
+}
+function closeModal() {
+  const bg = document.getElementById("modal-bg");
+  bg.classList.add("hidden");
+  bg.dataset.locked = "0";
+}
+function catLabel(cat) {
+  return cat==="seirei"?"政令市":cat==="ward"?"東京23区":cat==="core"?"中核市":cat==="special"?"特例市":"一般市";
+}
+function catBadge(cat) { return `<span class="badge b-${cat}">${catLabel(cat)}</span>`; }
+
+function switchTab(tab) {
+  document.querySelectorAll(".tab-view").forEach(v => v.classList.add("hidden"));
+  const target = document.getElementById("tab-" + tab);
+  if (target) target.classList.remove("hidden");
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.id === tab));
+  if (tab === "deck") { renderDeck(); renderOwnedList(); }
+  if (tab === "dex") renderDex();
+  if (tab === "gacha") renderGachaStage();
+  if (tab === "home") renderStoryList();
+  if (tab === "pvp") renderPvpTab();
+}
+
+function updateHeader() {
+  document.getElementById("hdr-ver").textContent = LIVE_CONFIG.patchId || "v6.1";
+  document.getElementById("res-gem").textContent = state.gems.toLocaleString();
+  document.getElementById("res-ticket").textContent = state.tickets;
+  const cnt = Object.keys(state.owned).length;
+  document.getElementById("home-region").textContent = state.region || "未選択";
+  document.getElementById("home-dex").textContent = `${cnt} / 815`;
+  document.getElementById("dex-progress").textContent = `${cnt} / 815 (${((cnt/815)*100).toFixed(1)}%)`;
+
+  const loginAmt = (LIVE_CONFIG.rewards && LIVE_CONFIG.rewards.loginGems) || 500;
+  document.getElementById("home-login-amt").textContent = `${loginAmt}ジェム`;
+  const today = new Date().toISOString().slice(0, 10);
+  const btn = document.getElementById("btn-login-bonus");
+  if (state.lastLogin === today) {
+    btn.disabled = true; btn.textContent = "✅ 本日のボーナス受取済み";
+  } else {
+    btn.disabled = false; btn.textContent = `🎁 ログインボーナス受取 (+${loginAmt}💎)`;
+  }
+}
+
+function showRegionSelectModal() {
+  const regions = ["北海道","東北","関東","中部","近畿","中国","四国","九州沖縄"];
+  openModal(`
+    <h3 style="color:var(--accent-gold); margin-bottom:8px;">🏯 出身・開始地方を選択</h3>
+    <p style="font-size:12px; color:var(--text-sub); margin-bottom:12px;">
+      選んだ地方の一般市9体と、<strong>レアガチャチケット×1枚</strong>を持ってスタートします！
+    </p>
+    <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px;">
+      ${regions.map(r => `<button type="button" class="btn btn-cyan" data-action="select-region" data-id="${r}">${r}</button>`).join("")}
+    </div>
+  `, true);
+}
+
+/* =========================================================================
+   7. ストーリー・デッキ・図鑑レンダリング
+   ========================================================================= */
+function renderStoryList() {
+  document.getElementById("story-list").innerHTML = STORY_CHAPTERS.map(s => {
+    const cleared = s.ch <= state.clearedMax;
+    const locked = s.ch > state.clearedMax + 1;
+    return `
+      <div class="story-card ${cleared?'cleared':''} ${s.isBoss?'boss':''} ${locked?'locked-ch':''}">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:12px; color:${s.isBoss?'#fde047':'#fff'};">第${s.ch}章 ${s.title}</strong>
+          ${cleared ? '<span class="badge" style="background:#16a34a;">済</span>' : ''}
+        </div>
+        <div style="font-size:11px; color:var(--text-sub);">舞台：${s.region} ${s.enemyWard ? `／敵23区:${s.enemyWard}` : ''}</div>
+        <div style="font-size:10px; color:#7dd3fc;">初回報酬：💎${s.gemReward} ${s.ticketReward ? '🎫レアチケット×1' : ''}</div>
+        <button type="button" class="btn btn-sm ${s.isBoss?'btn-gold':'btn-red'}" data-action="start-battle" data-id="${s.ch}" ${locked?'disabled':''}>⚔️ 出撃</button>
+      </div>`;
+  }).join("");
+}
+
+function cityCardHTML(c, inDeck, locked) {
+  return `
+    <div class="city-card cat-${c.cat} ${inDeck?'in-deck':''} ${locked?'locked':''}" data-action="city-detail" data-id="${c.id}">
+      ${c.cat !== 'ward' ? `<div class="cost-tag">${c.cost}</div>` : ''}
+      <div class="emblem-box">${getEmblemSVG(c, 42)}</div>
+      <div class="cname">${c.name}</div>
+      <div class="cpref">${c.pref}</div>
+      ${catBadge(c.cat)}
+    </div>`;
+}
+
+function renderDeck() {
+  let sCnt = 0, cCnt = 0;
+  state.deck.forEach(id => {
+    const c = CITY_BY_ID[id];
+    if (c && c.cat === "seirei") sCnt++;
+    if (c && c.cat === "core") cCnt++;
+  });
+  document.getElementById("deck-rule-status").textContent = `政令:${sCnt}/1 ・ 中核:${cCnt}/2 ・ 合計:${state.deck.length}/8`;
+  let html = "";
+  for (let i = 0; i < 8; i++) {
+    const id = state.deck[i];
+    html += (id && CITY_BY_ID[id]) ? cityCardHTML(CITY_BY_ID[id], true, false)
+      : `<div class="city-card" style="justify-content:center; min-height:96px; opacity:0.5; border-style:dashed;">空き枠</div>`;
+  }
+  document.getElementById("deck-main-grid").innerHTML = html;
+
+  const wSlot = document.getElementById("deck-ward-slot");
+  if (state.wardId && CITY_BY_ID[state.wardId]) {
+    const w = CITY_BY_ID[state.wardId];
+    wSlot.innerHTML = `<span style="color:#e9d5ff;">${w.name}</span> <span style="font-size:11px; color:var(--text-sub);">(${w.skill})</span> <button type="button" class="btn btn-sm" data-action="unset-ward">外す</button>`;
+  } else {
+    wSlot.textContent = "未設定（所持している東京23区をタップしてセット）";
+  }
+}
+
+function renderOwnedList() {
+  const cat = document.getElementById("own-cat").value;
+  const sort = document.getElementById("own-sort").value;
+  const q = document.getElementById("own-search").value.trim();
+  const rOrd = { seirei:5, ward:4, special:3, core:2, normal:1 };
+  let list = Object.keys(state.owned).map(id => CITY_BY_ID[id]).filter(Boolean);
+  if (cat !== "all") list = list.filter(c => c.cat === cat);
+  if (q) list = list.filter(c => c.name.includes(q) || c.pref.includes(q));
+  list.sort((a, b) => sort === "rarity" ? ((rOrd[b.cat]-rOrd[a.cat]) || (b.pop-a.pop))
+    : sort === "power" ? (getCityStats(b).power - getCityStats(a).power)
+    : sort === "pop" ? (b.pop - a.pop) : a.name.localeCompare(b.name, "ja"));
+  document.getElementById("owned-grid").innerHTML = list.map(c => cityCardHTML(c, state.deck.includes(c.id) || state.wardId === c.id, false)).join("")
+    || `<div style="font-size:12px; color:var(--text-sub);">該当する所持都市がありません</div>`;
+}
+
+function openCityDetail(id) {
+  const c = CITY_BY_ID[id]; if (!c) return;
+  const owned = !!state.owned[id], st = getCityStats(c);
+  const inDeck = state.deck.includes(id), isWard = state.wardId === id;
+  let act = "";
+  if (owned) {
+    act = c.cat === "ward"
+      ? `<button type="button" class="btn btn-purple" data-action="toggle-ward" data-id="${id}">${isWard?'23区枠から外す':'23区パッシブ枠にセット'}</button>`
+      : `<button type="button" class="btn ${inDeck?'btn-red':'btn-cyan'}" data-action="toggle-deck" data-id="${id}">${inDeck?'デッキから外す':'デッキに編成'}</button>`;
+  }
+  openModal(`
+    <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
+      <div>${getEmblemSVG(c, 64)}</div>
+      <div>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;"><h3 style="font-size:17px;">${c.name}</h3>${catBadge(c.cat)}</div>
+        <div style="font-size:11px; color:var(--text-sub);">${c.pref}（${c.region}）／人口 ${c.pop}万人／密度 ${c.den.toLocaleString()}</div>
+        <div style="font-size:11px; font-weight:800; color:${owned?'#4ade80':'#f87171'};">${owned?'所持済み（固定ステータス制）':'未所持'}</div>
+      </div>
+    </div>
+    ${c.cat !== 'ward' ? `<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px; font-size:12px;">
+      <div class="panel" style="margin:0; padding:6px; text-align:center;"><div style="color:var(--text-sub);font-size:10px;">HP</div><strong>${st.hp}</strong></div>
+      <div class="panel" style="margin:0; padding:6px; text-align:center;"><div style="color:var(--text-sub);font-size:10px;">ATK</div><strong>${st.atk}</strong></div>
+      <div class="panel" style="margin:0; padding:6px; text-align:center;"><div style="color:var(--text-sub);font-size:10px;">コスト</div><strong>${c.cost}</strong></div>
+    </div>` : ''}
+    <div class="panel" style="font-size:12px; margin-bottom:10px;">
+      <div style="color:var(--accent-gold); font-weight:800;">【固有効果・スキル】</div>
+      <div style="margin-top:3px;">${c.skill}</div>
+      ${c.ultName ? `<div style="margin-top:5px; color:#fde047;"><strong>🔥 必殺技：${c.ultName}</strong></div>` : ''}
+      ${c.weak ? `<div style="margin-top:5px; color:#fda4af;"><strong>⚠️ 弱点：</strong>${c.weak}</div>` : ''}
+    </div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">${act}<button type="button" class="btn" data-action="close-modal">閉じる</button></div>
+  `);
+}
+
+function initDexFilters() {
+  document.getElementById("dex-pref").innerHTML = `<option value="all">全都道府県(47)</option>` + RAW_PREFS.map(p => `<option value="${p[0]}">${p[0]}</option>`).join("");
+}
+function renderDex() {
+  const pref = document.getElementById("dex-pref").value;
+  const cat = document.getElementById("dex-cat").value;
+  const q = document.getElementById("dex-search").value.trim();
+  let list = CITIES;
+  if (pref !== "all") list = list.filter(c => c.pref === pref);
+  if (cat !== "all") list = list.filter(c => c.cat === cat);
+  if (q) list = list.filter(c => c.name.includes(q) || c.pref.includes(q));
+  document.getElementById("dex-grid").innerHTML = list.slice(0, 220).map(c => cityCardHTML(c, false, !state.owned[c.id])).join("")
+    + (list.length > 220 ? `<div style="grid-column:1/-1; text-align:center; font-size:11px; color:var(--text-sub); padding:8px;">※都道府県や検索で絞り込んで全${list.length}件を確認できます</div>` : "");
+}
+
+/* =========================================================================
+   8. 4種類のガチャ & クイズ & ミニゲーム
+   ========================================================================= */
+let currentGacha = "normal";
+function renderGachaStage() {
+  ["normal","yaminabe","ward","ticket"].forEach(t => {
+    const el = document.getElementById("gtab-" + t);
+    if (el) el.className = "btn btn-sm " + (t === currentGacha ? "btn-gold" : "");
+  });
+  const st = document.getElementById("gacha-stage");
+  const g = LIVE_CONFIG.gacha || DEFAULT_LIVE_CONFIG.gacha;
+  if (currentGacha === "normal") {
+    const n10 = Math.round(g.normalCost * 9);
+    st.innerHTML = `<h3 style="color:var(--accent-gold); font-size:17px;">🏯 通常ガチャ（全国815自治体）</h3>
+      <p style="font-size:12px; color:var(--text-sub); margin:8px 0 12px;">政令市 <strong>${g.seireiRate}%</strong> ／ 東京23区 <strong>0.05%</strong> ／ 中核市 <strong>${g.coreRate}%</strong> ／ 特例市 <strong>0.20%</strong></p>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn btn-cyan" data-action="gacha-pull" data-id="normal:1">1回引く (${g.normalCost}💎)</button>
+        <button type="button" class="btn btn-gold" data-action="gacha-pull" data-id="normal:10">10連引く (${n10.toLocaleString()}💎)</button>
+      </div>`;
+  } else if (currentGacha === "yaminabe") {
+    const y10 = Math.round(g.yaminabeCost * 9);
+    st.innerHTML = `<h3 style="color:#fb7185; font-size:17px;">🍲 特例ピックアップ闇鍋ガチャ</h3>
+      <p style="font-size:12px; color:var(--text-sub); margin:8px 0 12px;">春日・丸亀・太宰府など特例一般市が <strong>${g.specialRate}%</strong> にUP！（他は大ハズレ中心）</p>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn btn-red" data-action="gacha-pull" data-id="yaminabe:1">1回引く (${g.yaminabeCost}💎)</button>
+        <button type="button" class="btn btn-gold" data-action="gacha-pull" data-id="yaminabe:10">10連引く (${y10.toLocaleString()}💎)</button>
+      </div>`;
+  } else if (currentGacha === "ward") {
+    st.innerHTML = `<h3 style="color:#c084fc; font-size:17px;">🗼 東京23区確定ガチャ</h3>
+      <p style="font-size:12px; color:var(--text-sub); margin:8px 0 12px;">常時パッシブ枠にセットできる <strong>東京23特別区が100%確定</strong>！</p>
+      <button type="button" class="btn btn-purple" data-action="gacha-pull" data-id="ward:1">1回引く (${g.wardCost.toLocaleString()}💎)</button>`;
+  } else {
+    st.innerHTML = `<h3 style="color:#fde047; font-size:17px;">🎫 レアチケットガチャ</h3>
+      <p style="font-size:12px; color:var(--text-sub); margin:8px 0 12px;">政令指定都市 44% ／ 東京23区 44% ／ 丸亀市 6% ／ 春日市 6%</p>
+      <button type="button" class="btn btn-gold" data-action="gacha-pull" data-id="ticket:1">🎫 チケット1枚で引く (所持: ${state.tickets})</button>`;
+  }
+}
+
+function rollOne(type) {
+  const g = LIVE_CONFIG.gacha || DEFAULT_LIVE_CONFIG.gacha;
+  const r = Math.random() * 100;
+  let pool = [];
+  if (type === "normal") {
+    if (r < g.seireiRate) pool = CITIES.filter(c => c.cat === "seirei");
+    else if (r < g.seireiRate + 0.05) pool = CITIES.filter(c => c.cat === "ward");
+    else if (r < g.seireiRate + 0.05 + g.coreRate) pool = CITIES.filter(c => c.cat === "core");
+    else if (r < g.seireiRate + 0.25 + g.coreRate) pool = CITIES.filter(c => c.cat === "special");
+    else pool = CITIES.filter(c => c.cat === "normal");
+  } else if (type === "yaminabe") {
+    pool = r < g.specialRate ? CITIES.filter(c => c.cat === "special") : CITIES.filter(c => c.cat === "normal" && c.pop < 8);
+  } else if (type === "ward") {
+    pool = CITIES.filter(c => c.cat === "ward");
+  } else {
+    if (r < 44) pool = CITIES.filter(c => c.cat === "seirei");
+    else if (r < 88) pool = CITIES.filter(c => c.cat === "ward");
+    else if (r < 94) pool = CITIES.filter(c => c.name === "丸亀市");
+    else pool = CITIES.filter(c => c.name === "春日市");
+  }
+  return pool[Math.floor(Math.random() * pool.length)] || CITIES[0];
+}
+
+function pullGacha(type, count) {
+  const g = LIVE_CONFIG.gacha || DEFAULT_LIVE_CONFIG.gacha;
+  if (type === "ticket") {
+    if (state.tickets < 1) { showToast("レアガチャチケットが足りません"); return; }
+    state.tickets -= 1;
+  } else {
+    const cost = type === "normal" ? (count === 10 ? Math.round(g.normalCost * 9) : g.normalCost * count)
+      : type === "yaminabe" ? (count === 10 ? Math.round(g.yaminabeCost * 9) : g.yaminabeCost * count)
+      : g.wardCost * count;
+    if (state.gems < cost) { showToast("ジェムが足りません！クイズやミニゲームで稼ごう"); return; }
+    state.gems -= cost;
+  }
+  let refundTotal = 0;
+  const results = [];
+  for (let i = 0; i < count; i++) {
+    const c = rollOne(type);
+    const isNew = !state.owned[c.id];
+    let refund = 0;
+    if (isNew) state.owned[c.id] = true;
+    else {
+      refund = (c.cat === "seirei" || c.cat === "ward") ? 100 : ((c.cat === "core" || c.cat === "special") ? 30 : 10);
+      state.gems += refund; refundTotal += refund;
+    }
+    results.push({ city: c, isNew, refund });
+  }
+  saveGame(); updateHeader(); renderGachaStage();
+  openModal(`
+    <h3 style="color:var(--accent-gold); text-align:center; margin-bottom:6px;">✨ ガチャ結果（${count}回）</h3>
+    ${refundTotal > 0 ? `<div style="text-align:center; font-size:12px; color:#7dd3fc; margin-bottom:8px;">所持済み被り還元：💎+${refundTotal}</div>` : ''}
+    <div class="city-grid" style="margin-bottom:12px;">
+      ${results.map(r => `<div class="city-card cat-${r.city.cat}">
+        <div class="new-tag" style="background:${r.isNew?'#dc2626':'#0284c7'};">${r.isNew?'NEW!':'💎+'+r.refund}</div>
+        <div class="emblem-box">${getEmblemSVG(r.city, 42)}</div>
+        <div class="cname">${r.city.name}</div><div class="cpref">${r.city.pref}</div>${catBadge(r.city.cat)}
+      </div>`).join("")}
+    </div>
+    <div style="text-align:center;"><button type="button" class="btn btn-gold" data-action="close-modal">OK</button></div>
+  `);
+}
+
+let quizStreak = 0, currentQuiz = null;
+function startQuizQuestion() {
+  const mode = Math.floor(Math.random() * 2);
+  let qText = "", correct = "", options = [], reward = 45;
+  if (mode === 0) {
+    const t = CITIES[Math.floor(Math.random() * 792)];
+    qText = `「${t.name}」は何都道府県にある？`;
+    correct = t.pref;
+    const set = new Set([correct]);
+    while (set.size < 4) set.add(RAW_PREFS[Math.floor(Math.random() * 47)][0]);
+    options = [...set];
+    reward = t.cat === "normal" ? 60 : 35;
+  } else {
+    const picks = [];
+    while (picks.length < 4) { const c = CITIES[Math.floor(Math.random() * 792)]; if (!picks.includes(c)) picks.push(c); }
+    picks.sort((a, b) => b.pop - a.pop);
+    qText = `次のうち、最も人口が多い都市はどれ？`;
+    correct = picks[0].name; options = picks.map(p => p.name); reward = 50;
+  }
+  options.sort(() => Math.random() - 0.5);
+  const mult = (LIVE_CONFIG.rewards && LIVE_CONFIG.rewards.quizMult) || 1.0;
+  const totalReward = Math.round(Math.min(100, reward + quizStreak * 10) * mult);
+  currentQuiz = { correct, totalReward };
+  document.getElementById("quiz-area").innerHTML = `
+    <div style="font-size:13px; font-weight:800; margin-bottom:10px;">Q. ${qText} <span style="color:#7dd3fc; font-size:11px;">(+${totalReward}💎 / 連続${quizStreak})</span></div>
+    <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px;">
+      ${options.map(o => `<button type="button" class="btn" data-action="quiz-answer" data-id="${o}">${o}</button>`).join("")}
+    </div>`;
+}
+
+let mgTimer = null, mgScore = 0, mgLeft = 35, mgTarget = null;
+function startMiniGame() {
+  clearInterval(mgTimer); mgScore = 0; mgLeft = 35; nextMiniGameCity();
+  mgTimer = setInterval(() => {
+    mgLeft--;
+    const tEl = document.getElementById("mg-time");
+    if (tEl) tEl.textContent = mgLeft;
+    if (mgLeft <= 0) finishMiniGame();
+  }, 1000);
+}
+function nextMiniGameCity() {
+  mgTarget = CITIES[Math.floor(Math.random() * 792)];
+  const regions = ["北海道","東北","関東","中部","近畿","中国","四国","九州沖縄"];
+  document.getElementById("minigame-area").innerHTML = `
+    <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:8px;">
+      <span>残り：<strong id="mg-time" style="color:#fde047;">${mgLeft}</strong>秒</span>
+      <span>正解：<strong style="color:#4ade80;">${mgScore}</strong>問（10問でクリア）</span>
+    </div>
+    <div style="text-align:center; padding:10px; background:#0d1526; border-radius:10px; margin-bottom:8px; border:1px solid var(--border-gold);">
+      <div style="font-size:20px; font-weight:900;">${mgTarget.name}</div>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;">
+      ${regions.map(r => `<button type="button" class="btn btn-sm btn-cyan" data-action="mg-pick" data-id="${r}">${r}</button>`).join("")}
+    </div>`;
+}
+function finishMiniGame() {
+  clearInterval(mgTimer);
+  let msg = "";
+  if (mgScore >= 10) {
+    const mult = (LIVE_CONFIG.rewards && LIVE_CONFIG.rewards.minigameMult) || 1.0;
+    const rw = Math.round(Math.min(400, 300 + (mgScore - 10) * 15) * mult);
+    state.gems += rw; saveGame(); updateHeader();
+    msg = `<div style="color:#4ade80; font-weight:900; margin-bottom:8px;">🎉 クリア！${mgScore}問正解で +${rw}ジェム獲得！</div>`;
+  } else {
+    msg = `<div style="color:#f87171; font-weight:800; margin-bottom:8px;">終了！正解数 ${mgScore}問（10問以上でクリア）</div>`;
+  }
+  document.getElementById("minigame-area").innerHTML = msg + `<button type="button" class="btn btn-gold" data-action="mg-start">🎮 もう一度挑戦</button>`;
+}
+
+/* =========================================================================
+   9. 2.5D 高解像度バトルエンジン
+   ========================================================================= */
+let btl = null, btlRaf = 0;
+
+function startBattle(chapterNum, customOpts = null) {
+  repairState();
+  if (state.deck.length < 4) { showToast("デッキに4枚以上編成してください"); switchTab("deck"); return; }
+
+  const isDeckCode = !!(customOpts && customOpts.mode === "deckcode");
+  const isOnline = !!(customOpts && customOpts.mode === "online");
+  const isMock = (chapterNum === 0 && !isDeckCode && !isOnline);
+  const chap = (isDeckCode || isOnline) ? {
+    ch: 0, title: `VS ${customOpts.oppName}`, region: "全国", isBoss: false, gemReward: 0, ticketReward: 0, hpScale: 1.0, atkScale: 1.0
+  } : isMock ? {
+    ch: 0, title: "模擬戦（フリーバトル）", region: state.region || "全国", isBoss: false, gemReward: 20, ticketReward: 0, hpScale: 1.0, atkScale: 1.0
+  } : (STORY_CHAPTERS[chapterNum - 1] || STORY_CHAPTERS[0]);
+
+  const pWard = state.wardId ? CITY_BY_ID[state.wardId] : null;
+  const eff = pWard ? pWard.wardEff : {};
+  const oppWard = (customOpts && customOpts.oppWardId && CITY_BY_ID[customOpts.oppWardId]) ? CITY_BY_ID[customOpts.oppWardId] : null;
+  const eEff = oppWard ? oppWard.wardEff : {};
+
+  let enemyDeck = [];
+  if ((isDeckCode || isOnline) && Array.isArray(customOpts.oppDeck) && customOpts.oppDeck.length >= 4) {
+    enemyDeck = customOpts.oppDeck.filter(id => CITY_BY_ID[id]);
+  } else {
+    const pool = CITIES.filter(c => c.cat !== "ward" && (isMock || c.region === chap.region));
+    const src = pool.length >= 6 ? pool : CITIES.filter(c => c.cat !== "ward");
+    for (let i = 0; i < 8; i++) enemyDeck.push(src[Math.floor(Math.random() * src.length)].id);
+    if (chap.isBoss) {
+      const bosses = CITIES.filter(c => c.cat === "seirei");
+      if (bosses.length) enemyDeck[0] = bosses[Math.floor(Math.random() * bosses.length)].id;
+    }
+  }
+
+  const bCfg = LIVE_CONFIG.battle || DEFAULT_LIVE_CONFIG.battle;
+  const pSubHp = Math.round(12000 * (bCfg.subHpMult || 1) * (eff.towerHp || 1));
+  const pMainHp = Math.round(24000 * (bCfg.mainHpMult || 1) * (eff.towerHp || 1));
+  const eSubHp = Math.round(12000 * (bCfg.subHpMult || 1) * chap.hpScale * (eEff.towerHp || 1));
+  const eMainHp = Math.round(24000 * (bCfg.mainHpMult || 1) * chap.hpScale * (eEff.towerHp || 1));
+
+  const deckShuffled = [...state.deck].sort(() => Math.random() - 0.5);
+  btl = {
+    chap, eff, eEff, isMock, isDeckCode, isOnline,
+    onlineRole: isOnline ? customOpts.role : "",
+    roomCode: isOnline ? customOpts.roomCode : "",
+    time: 180, over: false, paused: false, lastTs: 0, elapsed: 0, shake: 0, speedMult: 1,
+    pElixir: Math.min(10, 5 + (eff.startElixir || 0)),
+    eElixir: Math.min(10, 5 + (eEff.startElixir || 0)),
+    hand: deckShuffled.slice(0, 4), queue: deckShuffled.slice(4),
+    selectedHandIdx: -1, enemyDeck, eSpawnCd: 2.0, ultCharge: 0, ultReady: false,
+    petals: Array.from({ length: 22 }, () => ({ x: Math.random(), y: Math.random(), vx: 0.015+Math.random()*0.02, vy: 0.025+Math.random()*0.03, sz: 2.5+Math.random()*2, rot: Math.random()*6.28 })),
+    towers: [
+      { team:0, main:false, x:0.24, y:0.80, hp:pSubHp, maxHp:pSubHp, cd:0, r:0.06, hitFlash:0 },
+      { team:0, main:false, x:0.76, y:0.80, hp:pSubHp, maxHp:pSubHp, cd:0, r:0.06, hitFlash:0 },
+      { team:0, main:true,  x:0.50, y:0.91, hp:pMainHp, maxHp:pMainHp, cd:0, r:0.08, hitFlash:0 },
+      { team:1, main:false, x:0.24, y:0.20, hp:eSubHp, maxHp:eSubHp, cd:0, r:0.06, hitFlash:0 },
+      { team:1, main:false, x:0.76, y:0.20, hp:eSubHp, maxHp:eSubHp, cd:0, r:0.06, hitFlash:0 },
+      { team:1, main:true,  x:0.50, y:0.09, hp:eMainHp, maxHp:eMainHp, cd:0, r:0.08, hitFlash:0 }
+    ],
+    units: [], fxList: [], popups: []
+  };
+
+  document.getElementById("btl-title").textContent = (isMock || isDeckCode || isOnline) ? chap.title : `第${chap.ch}章 ${chap.title}`;
+  document.getElementById("btl-ward-info").textContent = (pWard ? `🗼${pWard.name}` : "") + (oppWard ? ` / 相手🗼${oppWard.name}` : "");
+  document.getElementById("btl-speed-btn").textContent = "1x";
+  document.getElementById("btl-pause-btn").textContent = "⏸";
+  document.getElementById("battle-screen").classList.remove("hidden");
+  renderBattleHand();
+
+  cancelAnimationFrame(btlRaf);
+  requestAnimationFrame(() => {
+    resizeBattleCanvas();
+    if (btl && !btl.over) {
+      btl.lastTs = performance.now();
+      btlRaf = requestAnimationFrame(battleLoop);
+    }
+  });
+}
+
+function resizeBattleCanvas() {
+  const cv = document.getElementById("battle-canvas");
+  if (!cv || !cv.parentElement) return;
+  const dpr = Math.max(2, window.devicePixelRatio || 1);
+  const rect = cv.parentElement.getBoundingClientRect();
+  const w = rect.width > 10 ? rect.width : 800;
+  const h = rect.height > 10 ? rect.height : 520;
+  cv.style.width = w + "px"; cv.style.height = h + "px";
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  cv._cssW = w; cv._cssH = h; cv._dpr = dpr;
+}
+window.addEventListener("resize", () => { if (btl) resizeBattleCanvas(); });
+
+function project25D(nx, ny, w, h) {
+  const topY = h * 0.06, botY = h * 0.95;
+  const sy = topY + (botY - topY) * ny;
+  const s = 0.64 + 0.36 * ny;
+  return { x: w * 0.5 + (nx - 0.5) * w * 0.92 * s, y: sy, s };
+}
+function unproject25D(sx, sy, w, h) {
+  const topY = h * 0.06, botY = h * 0.95;
+  const ny = Math.max(0.05, Math.min(0.95, (sy - topY) / (botY - topY)));
+  const s = 0.64 + 0.36 * ny;
+  return { x: Math.max(0.08, Math.min(0.92, 0.5 + (sx - w * 0.5) / (w * 0.92 * s))), y: ny };
+}
+
+function deploySelectedUnit(nx, ny) {
+  if (!btl || btl.over || btl.paused || btl.selectedHandIdx < 0) return;
+  const cid = btl.hand[btl.selectedHandIdx];
+  const city = CITY_BY_ID[cid];
+  if (!city || btl.pElixir < city.cost) { showToast("コストが足りません"); return; }
+  const minY = ((nx < 0.5 && btl.towers[3].hp <= 0) || (nx >= 0.5 && btl.towers[4].hp <= 0)) ? 0.36 : 0.54;
+  const cy = Math.max(minY, Math.min(0.88, ny));
+  btl.pElixir -= city.cost;
+  spawnUnit(city, 0, nx, cy);
+  if (btl.isOnline && bc && btl.roomCode) {
+    bc.postMessage({ type: "spawn", code: btl.roomCode, cid, x: nx, y: 1 - cy });
+  }
+  btl.queue.push(cid);
+  btl.hand[btl.selectedHandIdx] = btl.queue.shift();
+  btl.selectedHandIdx = -1;
+  renderBattleHand();
+}
+
+document.getElementById("battle-canvas").addEventListener("pointerdown", (e) => {
+  if (!btl || btl.over || btl.paused || btl.selectedHandIdx < 0) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const pos = unproject25D(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+  deploySelectedUnit(pos.x, pos.y);
+});
+
+function spawnUnit(city, team, x, y) {
+  const base = getCityStats(city);
+  const scaleHp = (team === 0 || btl.isDeckCode || btl.isOnline) ? 1 : btl.chap.hpScale;
+  const scaleAtk = (team === 0 || btl.isDeckCode || btl.isOnline) ? 1 : btl.chap.atkScale;
+  const e = team === 0 ? btl.eff : (btl.eEff || {});
+  let hp = Math.round(base.hp * scaleHp * (e.hpMult || 1));
+  let atk = Math.round(base.atk * scaleAtk * (e.atkMult || 1));
+  let spd = city.spd * (e.spdMult || 1);
+  if (city.name === "太宰府市") spd *= ((LIVE_CONFIG.specialCities && LIVE_CONFIG.specialCities.dazaifuSpdMult) || 1);
+  btl.units.push({
+    city, team, x, y, hp, maxHp: hp, atk, spd, aspd: city.aspd * (e.aspdMult || 1),
+    range: city.range, cd: 0.2, stun: 0, buffTimer: 0,
+    shield: city.name === "芦屋市" ? Math.round(hp * 0.45) : 0, afterimage: 0
+  });
+  if (team === 0 && city.name === "出雲市") btl.pElixir = Math.min(10, btl.pElixir + 1);
+  btl.fxList.push({ type:"spawn", x1:x, y1:y, x2:x, y2:y, color:team===0?"#38bdf8":"#f43f5e", t:0, dur:0.35 });
+}
+
+function renderBattleHand() {
+  if (!btl) return;
+  const qBtn = document.getElementById("btl-quick-deploy");
+  qBtn.classList.toggle("hidden", btl.selectedHandIdx < 0);
+  const html = btl.hand.map((cid, idx) => {
+    const c = CITY_BY_ID[cid]; if (!c) return "";
+    return `<div class="hand-card ${idx===btl.selectedHandIdx?'selected':''} ${btl.pElixir<c.cost?'unaffordable':''}" data-action="btl-hand" data-id="${idx}">
+      <div class="cost-tag" style="position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#7e22ce;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:none;">${c.cost}</div>
+      <div style="pointer-events:none;">${getEmblemSVG(c, 34)}</div>
+      <div style="font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;pointer-events:none;">${c.name}</div>
+    </div>`;
+  }).join("");
+  const nxt = CITY_BY_ID[btl.queue[0]];
+  document.getElementById("btl-hand").innerHTML = html + `<div class="hand-next"><span>NEXT</span>${nxt?getEmblemSVG(nxt,26):''}<span>${nxt?nxt.name:''}</span></div>`;
+}
+
+function triggerSeireiUltimate() {
+  if (!btl || btl.over || btl.paused || !btl.ultReady) return;
+  const u = btl.units.find(x => x.team === 0 && x.city.cat === "seirei" && x.hp > 0);
+  if (!u) return;
+  btl.ultCharge = 0; btl.ultReady = false; btl.shake = 0.55;
+  const c = u.city;
+  const ov = document.getElementById("cutin-overlay");
+  document.getElementById("cutin-emblem").innerHTML = getEmblemSVG(c, 60);
+  document.getElementById("cutin-city").textContent = `${c.name} 固有必殺技発動！`;
+  document.getElementById("cutin-skill").textContent = `『${c.ultName}』`;
+  ov.classList.remove("hidden");
+  setTimeout(() => ov.classList.add("hidden"), 950);
+
+  const dmg = Math.round(u.atk * (c.name === "福岡市" ? 4.2 : 3.2));
+  btl.units.forEach(e => {
+    if (e.team === 1 && e.hp > 0) {
+      e.hp -= dmg;
+      if (["札幌市","名古屋市","新潟市"].includes(c.name)) e.stun = Math.max(e.stun, 2.2);
+      btl.fxList.push({ type:c.fx, x1:u.x, y1:u.y, x2:e.x, y2:e.y, color:"#fde047", t:0, dur:0.65 });
+      btl.popups.push({ text:`-${dmg}`, x:e.x, y:e.y, color:"#fde047", t:0, dur:0.8 });
+    }
+  });
+  btl.towers.forEach(t => {
+    if (t.team === 1 && t.hp > 0) {
+      const td = Math.round(dmg * 0.45);
+      t.hp = Math.max(0, t.hp - td); t.hitFlash = 0.25;
+      btl.popups.push({ text:`-${td}`, x:t.x, y:t.y, color:"#fb923c", t:0, dur:0.8 });
+    }
+  });
+  if (["福岡市","京都市","浜松市","広島市","熊本市"].includes(c.name)) {
+    btl.units.forEach(a => { if (a.team === 0 && a.hp > 0) { a.buffTimer = 6; a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * 0.25)); a.shield += 260; } });
+  }
+  btl.fxList.push({ type:"ult_flash", x1:0.5, y1:0.5, x2:0.5, y2:0.5, color:"#f5c84c", t:0, dur:0.6 });
+}
+
+function battleLoop(ts) {
+  if (!btl || btl.over) return;
+  const rawDt = Math.min(0.05, Math.max(0.001, (ts - btl.lastTs) / 1000));
+  btl.lastTs = ts;
+  if (!btl.paused) updateBattle(rawDt * (btl.speedMult || 1));
+  drawBattle();
+  if (!btl.over) btlRaf = requestAnimationFrame(battleLoop);
+}
+
+function updateBattle(dt) {
+  btl.elapsed += dt;
+  if (btl.shake > 0) btl.shake = Math.max(0, btl.shake - dt);
+  btl.petals.forEach(p => { p.x += p.vx*dt; p.y += p.vy*dt; p.rot += dt*1.8; if (p.x > 1.05) p.x = -0.05; if (p.y > 1.05) p.y = -0.05; });
+  btl.towers.forEach(t => { if (t.hitFlash > 0) t.hitFlash = Math.max(0, t.hitFlash - dt); });
+
+  btl.time = Math.max(0, btl.time - dt);
+  const isX2 = btl.time <= 60;
+  document.getElementById("btl-x2").classList.toggle("hidden", !isX2);
+  document.getElementById("btl-timer").textContent = `${String(Math.floor(btl.time/60)).padStart(2,"0")}:${String(Math.floor(btl.time%60)).padStart(2,"0")}`;
+
+  const prevEl = Math.floor(btl.pElixir);
+  const liveEl = (LIVE_CONFIG.battle && LIVE_CONFIG.battle.elixirMult) || 1;
+  btl.pElixir = Math.min(10, btl.pElixir + (isX2 ? 1.55 : 0.85) * (btl.eff.elixirMult || 1) * liveEl * dt);
+  btl.eElixir = Math.min(10, btl.eElixir + (isX2 ? 1.4 : 0.75) * liveEl * dt);
+  document.getElementById("btl-elixir").textContent = Math.floor(btl.pElixir);
+  document.getElementById("btl-elixir-fill").style.width = `${(btl.pElixir/10)*100}%`;
+  if (Math.floor(btl.pElixir) !== prevEl) renderBattleHand();
+
+  if (btl.eff.towerRegen) btl.towers.forEach(t => { if (t.team === 0 && t.hp > 0) t.hp = Math.min(t.maxHp, t.hp + btl.eff.towerRegen * dt); });
+
+  if (!btl.isOnline) {
+    btl.eSpawnCd -= dt;
+    if (btl.eSpawnCd <= 0 && btl.eElixir >= 4) {
+      const c = CITY_BY_ID[btl.enemyDeck[Math.floor(Math.random() * btl.enemyDeck.length)]];
+      if (c && btl.eElixir >= c.cost) {
+        btl.eElixir -= c.cost;
+        spawnUnit(c, 1, Math.random() < 0.5 ? 0.25 : 0.75, 0.28);
+        btl.eSpawnCd = btl.isDeckCode ? (2.1 + Math.random()*1.3) : (2.6 + Math.random()*1.6);
+      }
+    }
+  }
+
+  const seirei = btl.units.find(u => u.team === 0 && u.city.cat === "seirei" && u.hp > 0);
+  const ultBtn = document.getElementById("ult-btn");
+  if (seirei) {
+    ultBtn.classList.remove("hidden");
+    btl.ultCharge = Math.min(100, btl.ultCharge + dt * 11 * (btl.eff.ultMult || 1));
+    btl.ultReady = btl.ultCharge >= 100;
+    ultBtn.classList.toggle("charging", !btl.ultReady);
+    document.getElementById("ult-city-name").textContent = seirei.city.name;
+    document.getElementById("ult-pct").textContent = btl.ultReady ? "READY!" : `${Math.floor(btl.ultCharge)}%`;
+  } else {
+    ultBtn.classList.add("hidden");
+  }
+
+  btl.towers.forEach(t => {
+    if (t.hp <= 0) return;
+    t.cd -= dt * (t.team === 0 ? (btl.eff.towerAspd || 1) : 1);
+    if (t.cd <= 0) {
+      let best = null, bestD = 0.26;
+      btl.units.forEach(u => { if (u.team !== t.team && u.hp > 0) { const d = Math.hypot(u.x-t.x, u.y-t.y); if (d < bestD) { bestD = d; best = u; } } });
+      if (best) {
+        const dmg = Math.round((t.main ? 145 : 115) * (t.team === 0 ? (btl.eff.towerAtk || 1) : btl.chap.atkScale));
+        applyDamageToUnit(best, dmg, false);
+        btl.fxList.push({ type:"tower_shot", x1:t.x, y1:t.y, x2:best.x, y2:best.y, color:t.team===0?"#38bdf8":"#f43f5e", t:0, dur:0.25 });
+        t.cd = 0.9;
+      }
+    }
+  });
+
+  btl.units.forEach(u => {
+    if (u.hp <= 0) return;
+    if (u.afterimage > 0) u.afterimage -= dt;
+    if (u.buffTimer > 0) u.buffTimer -= dt;
+    if (u.stun > 0) { u.stun -= dt; return; }
+
+    if (u.city.name === "春日市") {
+      u._hcd = (u._hcd || 0) - dt;
+      if (u._hcd <= 0) {
+        u._hcd = 1.6;
+        const heal = Math.round(135 * ((LIVE_CONFIG.specialCities && LIVE_CONFIG.specialCities.kasugaHealMult) || 1) * (u.team===0?(btl.eff.healMult||1):1));
+        btl.units.forEach(a => {
+          if (a.team === u.team && a.hp > 0 && Math.hypot(a.x-u.x, a.y-u.y) < 0.24) {
+            a.hp = Math.min(a.maxHp, a.hp + heal); a.buffTimer = Math.max(a.buffTimer, 3); a.shield = Math.min(350, a.shield + 80);
+          }
+        });
+        btl.fxList.push({ type:"kasuga", x1:u.x, y1:u.y, x2:u.x, y2:u.y, color:"#fde047", t:0, dur:0.55 });
+      }
+    }
+
+    let target = null, minD = 99;
+    btl.units.forEach(e => { if (e.team !== u.team && e.hp > 0) { const d = Math.hypot(e.x-u.x, e.y-u.y); if (d < 0.28 && d < minD) { minD = d; target = e; } } });
+    if (!target) btl.towers.forEach(t => { if (t.team !== u.team && t.hp > 0) { const d = Math.hypot(t.x-u.x, t.y-u.y); if (d < minD) { minD = d; target = t; } } });
+
+    if (target) {
+      const dist = Math.hypot(target.x - u.x, target.y - u.y);
+      if (dist <= u.range + (target.r || 0.02)) {
+        u.cd -= dt * (u.buffTimer > 0 ? 1.25 : 1);
+        if (u.cd <= 0) { performAttack(u, target); u.cd = 1 / Math.max(0.3, u.aspd); }
+      } else {
+        let tx = target.x, ty = target.y;
+        if ((u.y > 0.53 && ty < 0.47) || (u.y < 0.47 && ty > 0.53)) { tx = u.x < 0.5 ? 0.24 : 0.76; ty = 0.50; }
+        const ang = Math.atan2(ty - u.y, tx - u.x), step = u.spd * dt * (u.buffTimer > 0 ? 1.2 : 1);
+        u.x += Math.cos(ang) * step; u.y += Math.sin(ang) * step;
+      }
+    }
+  });
+
+  btl.units = btl.units.filter(u => u.hp > 0);
+  btl.fxList.forEach(f => f.t += dt); btl.fxList = btl.fxList.filter(f => f.t < f.dur);
+  btl.popups.forEach(p => p.t += dt); btl.popups = btl.popups.filter(p => p.t < p.dur);
+
+  if (btl.towers[5].hp <= 0) endBattle(true);
+  else if (btl.towers[2].hp <= 0) endBattle(false);
+  else if (btl.time <= 0) {
+    const pSum = btl.towers.slice(0,3).reduce((s,t)=>s+Math.max(0,t.hp),0);
+    const eSum = btl.towers.slice(3,6).reduce((s,t)=>s+Math.max(0,t.hp),0);
+    endBattle(pSum >= eSum);
+  }
+}
+
+function performAttack(u, target) {
+  let dmg = Math.round(u.atk * (u.buffTimer > 0 ? 1.25 : 1));
+  const isAoe = (u.city.role === "aoe" || u.city.cat === "seirei" || u.city.cat === "core");
+  btl.fxList.push({ type:u.city.fx, x1:u.x, y1:u.y, x2:target.x, y2:target.y, color:u.team===0?"#f5c84c":"#f43f5e", t:0, dur:0.45 });
+  const dStun = (LIVE_CONFIG.specialCities && LIVE_CONFIG.specialCities.dazaifuStun) || 1.5;
+
+  if (target.city) {
+    if (isAoe) {
+      btl.units.forEach(e => {
+        if (e.team !== u.team && e.hp > 0 && Math.hypot(e.x-target.x, e.y-target.y) < 0.13) {
+          applyDamageToUnit(e, dmg, true);
+          if (u.city.name === "太宰府市") e.stun = Math.max(e.stun, dStun);
+        }
+      });
+    } else {
+      applyDamageToUnit(target, dmg, false);
+      if (u.city.name === "太宰府市") target.stun = Math.max(target.stun, dStun);
+    }
+  } else {
+    target.hp = Math.max(0, target.hp - dmg); target.hitFlash = 0.18;
+    btl.popups.push({ text:`-${dmg}`, x:target.x, y:target.y, color:"#fb923c", t:0, dur:0.8 });
+  }
+  if (u.city.name === "太宰府市") btl.units.forEach(a => { if (a.team === u.team) a.buffTimer = Math.max(a.buffTimer, 4); });
+}
+
+function applyDamageToUnit(u, dmg, isAoe) {
+  const sc = LIVE_CONFIG.specialCities || DEFAULT_LIVE_CONFIG.specialCities;
+  if (u.city.name === "丸亀市" && Math.random() * 100 < (sc.marugameDodge ?? 85)) {
+    u.afterimage = 0.4;
+    btl.popups.push({ text:"見切り!", x:u.x, y:u.y-0.03, color:"#38bdf8", t:0, dur:0.75 });
+    return;
+  }
+  if (u.city.name === "春日市" && isAoe) dmg = Math.round(dmg * (sc.kasugaAoeTaken || 1.6));
+  if (u.shield > 0) { const abs = Math.min(u.shield, dmg); u.shield -= abs; dmg -= abs; }
+  if (dmg > 0) { u.hp -= dmg; btl.popups.push({ text:`-${dmg}`, x:u.x, y:u.y, color:"#fff", t:0, dur:0.75 }); }
+}
+
+function drawBattle() {
+  if (!btl) return;
+  const cv = document.getElementById("battle-canvas"), ctx = cv.getContext("2d");
+  const w = cv._cssW || 800, h = cv._cssH || 520, dpr = cv._dpr || 2;
+  ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (btl.shake > 0) ctx.translate((Math.random()-0.5)*btl.shake*9, (Math.random()-0.5)*btl.shake*9);
+
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, "#0b1528"); sky.addColorStop(0.5, "#112238"); sky.addColorStop(1, "#0a1726");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+
+  const tl = project25D(0.04, 0.03, w, h), tr = project25D(0.96, 0.03, w, h), bl = project25D(0.04, 0.97, w, h), br = project25D(0.96, 0.97, w, h);
+  const fg = ctx.createLinearGradient(0, tl.y, 0, bl.y);
+  fg.addColorStop(0, "#17332a"); fg.addColorStop(0.5, "#1f4736"); fg.addColorStop(1, "#183b2e");
+  ctx.beginPath(); ctx.moveTo(tl.x, tl.y); ctx.lineTo(tr.x, tr.y); ctx.lineTo(br.x, br.y); ctx.lineTo(bl.x, bl.y); ctx.closePath();
+  ctx.fillStyle = fg; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(212,175,55,0.45)"; ctx.stroke();
+
+  const rTL = project25D(0.04, 0.465, w, h), rTR = project25D(0.96, 0.465, w, h), rBL = project25D(0.04, 0.535, w, h), rBR = project25D(0.96, 0.535, w, h);
+  ctx.beginPath(); ctx.moveTo(rTL.x, rTL.y); ctx.lineTo(rTR.x, rTR.y); ctx.lineTo(rBR.x, rBR.y); ctx.lineTo(rBL.x, rBL.y); ctx.closePath();
+  ctx.fillStyle = "#0284c7"; ctx.fill();
+
+  [0.24, 0.76].forEach(bx => {
+    const a = project25D(bx-0.065, 0.45, w, h), b = project25D(bx+0.065, 0.45, w, h), c = project25D(bx+0.065, 0.55, w, h), d = project25D(bx-0.065, 0.55, w, h);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath();
+    ctx.fillStyle = "#78350f"; ctx.fill(); ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2; ctx.stroke();
+  });
+
+  if (btl.selectedHandIdx >= 0) {
+    const a = project25D(0.05, 0.54, w, h), b = project25D(0.95, 0.54, w, h), c = project25D(0.95, 0.90, w, h), d = project25D(0.05, 0.90, w, h);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath();
+    ctx.fillStyle = "rgba(56,189,248,0.12)"; ctx.fill(); ctx.strokeStyle = "rgba(56,189,248,0.65)"; ctx.stroke();
+  }
+
+  const list = [];
+  btl.towers.forEach(t => { if (t.hp > 0) list.push({ k:"t", y:t.y, o:t }); });
+  btl.units.forEach(u => { if (u.hp > 0) list.push({ k:"u", y:u.y, o:u }); });
+  list.sort((a, b) => a.y - b.y);
+  list.forEach(d => d.k === "t" ? drawTower25D(ctx, d.o, w, h) : drawUnit25D(ctx, d.o, w, h));
+
+  btl.fxList.forEach(f => {
+    const p1 = project25D(f.x1, f.y1, w, h), p2 = project25D(f.x2, f.y2, w, h), prog = Math.min(1, f.t / f.dur);
+    ctx.save(); ctx.globalAlpha = 1 - prog;
+    if (f.type === "marugame") {
+      ctx.strokeStyle = "#fffbeb"; ctx.lineWidth = 6 * (1 - prog * 0.4);
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.quadraticCurveTo((p1.x+p2.x)/2 + Math.sin(prog*18)*20, (p1.y+p2.y)/2, p2.x, p2.y); ctx.stroke();
+      ctx.fillStyle = "#f59e0b"; ctx.beginPath(); ctx.arc(p2.x, p2.y, 14*prog+5, 0, Math.PI*2); ctx.fill();
+      ctx.font = "900 14px sans-serif"; ctx.textAlign = "center"; ctx.fillText("🍜", p2.x, p2.y - 8);
+    } else if (f.type === "kasuga") {
+      ctx.strokeStyle = "#fde047"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p1.x, p1.y, 14 + prog*64, 0, Math.PI*2); ctx.stroke();
+      ctx.fillStyle = "rgba(74,222,128,0.22)"; ctx.beginPath(); ctx.arc(p1.x, p1.y, 14 + prog*50, 0, Math.PI*2); ctx.fill();
+    } else if (f.type === "dazaifu") {
+      ctx.strokeStyle = "#c084fc"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(p2.x, p2.y-85); ctx.lineTo(p2.x-10, p2.y-42); ctx.lineTo(p2.x+10, p2.y-18); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    } else if (f.type === "ult_flash") {
+      ctx.fillStyle = `rgba(254,240,138,${(1-prog)*0.35})`; ctx.fillRect(0, 0, w, h);
+    } else {
+      ctx.strokeStyle = f.color || "#f5c84c"; ctx.lineWidth = (f.type==="normal"||f.type==="tower_shot") ? 2.5 : 5;
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      ctx.fillStyle = f.color || "#f5c84c"; ctx.beginPath(); ctx.arc(p2.x, p2.y, 7 + prog*16, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  });
+
+  btl.popups.forEach(p => {
+    const pos = project25D(p.x, p.y, w, h);
+    ctx.save(); ctx.globalAlpha = Math.max(0, 1 - p.t / p.dur);
+    ctx.font = "900 13px sans-serif"; ctx.textAlign = "center";
+    ctx.strokeStyle = "#000"; ctx.lineWidth = 3; ctx.strokeText(p.text, pos.x, pos.y - 20 - p.t*25);
+    ctx.fillStyle = p.color; ctx.fillText(p.text, pos.x, pos.y - 20 - p.t*25);
+    ctx.restore();
+  });
+
+  ctx.fillStyle = "rgba(251,207,232,0.7)";
+  btl.petals.forEach(p => { ctx.save(); ctx.translate(p.x*w, p.y*h); ctx.rotate(p.rot); ctx.beginPath(); ctx.ellipse(0,0,p.sz,p.sz*0.55,0,0,Math.PI*2); ctx.fill(); ctx.restore(); });
+  ctx.restore();
+}
+
+function drawTower25D(ctx, t, w, h) {
+  const p = project25D(t.x, t.y, w, h), s = p.s, isP = t.team === 0;
+  const bw = (t.main ? 54 : 38) * s, bh = (t.main ? 62 : 46) * s;
+  ctx.save(); ctx.translate(p.x, p.y);
+  ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.beginPath(); ctx.ellipse(0, 4*s, bw*0.65, 10*s, 0, 0, Math.PI*2); ctx.fill();
+  if (t.main) {
+    ctx.fillStyle = "#475569"; ctx.beginPath(); ctx.moveTo(-bw*0.58,0); ctx.lineTo(bw*0.58,0); ctx.lineTo(bw*0.46,-bh*0.32); ctx.lineTo(-bw*0.46,-bh*0.32); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = t.hitFlash > 0 ? "#fef08a" : "#f8fafc"; ctx.fillRect(-bw*0.38, -bh*0.72, bw*0.76, bh*0.4);
+    ctx.fillStyle = isP ? "#1d4ed8" : "#b91c1c"; ctx.beginPath(); ctx.moveTo(-bw*0.56,-bh*0.66); ctx.lineTo(0,-bh*0.95); ctx.lineTo(bw*0.56,-bh*0.66); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(-6*s,-bh*0.96,3.5*s,0,Math.PI*2); ctx.arc(6*s,-bh*0.96,3.5*s,0,Math.PI*2); ctx.fill();
+  } else {
+    ctx.fillStyle = t.hitFlash > 0 ? "#fef08a" : (isP ? "#0284c7" : "#be123c");
+    ctx.fillRect(-bw*0.42, -bh, bw*0.84, bh); ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1.4; ctx.strokeRect(-bw*0.42, -bh, bw*0.84, bh);
+  }
+  const barW = (t.main ? 64 : 48) * s;
+  ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(-barW/2, -bh-14*s, barW, 7*s);
+  ctx.fillStyle = isP ? "#22c55e" : "#ef4444"; ctx.fillRect(-barW/2+1, -bh-13*s, (barW-2)*Math.max(0,t.hp/t.maxHp), 5*s);
+  ctx.font = `900 ${Math.max(9,Math.round(10*s))}px sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "#fff";
+  ctx.fillText(Math.ceil(t.hp).toLocaleString(), 0, -bh-17*s);
+  ctx.restore();
+}
+
+function drawUnit25D(ctx, u, w, h) {
+  const p = project25D(u.x, u.y, w, h), s = p.s;
+  const r = (u.city.cat === "seirei" ? 20 : (u.city.cat === "core" || u.city.cat === "special" ? 16 : 14)) * s;
+  ctx.save();
+  if (u.afterimage > 0) ctx.globalAlpha = 0.55;
+  ctx.fillStyle = "rgba(0,0,0,0.42)"; ctx.beginPath(); ctx.ellipse(p.x, p.y+4*s, r*0.9, r*0.4, 0, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(p.x, p.y-r*0.6, r+2.5, 0, Math.PI*2); ctx.strokeStyle = u.team===0?"#38bdf8":"#f43f5e"; ctx.lineWidth = 2.5; ctx.stroke();
+  drawEmblemCanvas(ctx, u.city, p.x, p.y-r*0.6, r);
+  ctx.font = `800 ${Math.max(9,Math.round(10*s))}px sans-serif`; ctx.textAlign = "center";
+  ctx.strokeStyle = "#000"; ctx.lineWidth = 2.5; ctx.strokeText(u.city.name, p.x, p.y+13*s);
+  ctx.fillStyle = u.buffTimer > 0 ? "#fde047" : "#fff"; ctx.fillText(u.city.name, p.x, p.y+13*s);
+  const bw = r * 2.2;
+  ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(p.x-bw/2, p.y-r*1.7-6, bw, 4.5);
+  ctx.fillStyle = u.team===0?"#4ade80":"#fb7185"; ctx.fillRect(p.x-bw/2, p.y-r*1.7-6, bw*Math.max(0,u.hp/u.maxHp), 4.5);
+  ctx.restore();
+}
+
+function endBattle(win) {
+  if (!btl || btl.over) return;
+  btl.over = true; cancelAnimationFrame(btlRaf);
+  const chap = btl.chap;
+  let rewardText = "";
+  if (btl.isDeckCode || btl.isOnline) {
+    state.pvpGames++; if (win) state.pvpWins++;
+    const today = new Date().toISOString().slice(0, 10);
+    if (state.pvpRewardDate !== today) { state.pvpRewardDate = today; state.pvpRewardCount = 0; }
+    if (state.pvpRewardCount < 3) {
+      const g = win ? 50 : 20; state.gems += g; state.pvpRewardCount++;
+      rewardText = `友達対戦ボーナス（本日${state.pvpRewardCount}/3回目）：💎+${g}`;
+    } else rewardText = "本日の友達対戦報酬上限（3回）に達しています";
+    saveGame(); updateHeader(); renderPvpTab();
+  } else if (win) {
+    if (btl.isMock) { state.gems += 20; rewardText = "模擬戦勝利報酬：💎+20"; }
+    else if (chap.ch > state.clearedMax) {
+      state.clearedMax = chap.ch; state.gems += chap.gemReward;
+      if (chap.ticketReward) state.tickets += chap.ticketReward;
+      rewardText = `初回クリア報酬：💎+${chap.gemReward}` + (chap.ticketReward ? ` 🎫レアチケット+${chap.ticketReward}` : "");
+    } else { state.gems += 20; rewardText = "周回クリア報酬：💎+20"; }
+    saveGame(); updateHeader(); renderStoryList();
+  }
+  openModal(`<div style="text-align:center;">
+    <h2 style="font-size:22px; color:${win?'#fde047':'#f87171'}; margin-bottom:8px;">${win?'🏆 勝利！天下統一へ前進！':'💀 敗北… デッキを見直そう'}</h2>
+    <p style="font-size:13px; margin-bottom:14px;">${rewardText || 'ユニット相性や東京23区パッシブを工夫しよう！'}</p>
+    <button type="button" class="btn btn-gold" data-action="btl-finish">戻る</button>
+  </div>`, true);
+}
+
+/* =========================================================================
+   10. 友達対戦（デッキコード ＋ BroadcastChannel ルームコード）
+   ========================================================================= */
+const bc = (typeof BroadcastChannel !== "undefined") ? new BroadcastChannel("jcr_v6_pvp_bc") : null;
+let activeRoomCode = "", bcRole = "";
+
+function copyText(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.left = "-9999px";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); showToast("コピーしました！"); } catch (e) { showToast("コピーに失敗しました"); }
+  document.body.removeChild(ta);
+}
+function encodeB64(obj, prefix) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
+  return prefix + btoa(bin);
+}
+function decodeB64(str, prefix) {
+  const t = (str || "").trim();
+  if (!t.startsWith(prefix)) return null;
+  try {
+    const bin = atob(t.slice(prefix.length));
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+  } catch (e) { return null; }
+}
+function generateDeckCode() { return encodeB64({ n: state.playerName, d: state.deck, w: state.wardId }, "JCR6-"); }
+function getSampleDeckCode(kind) {
+  const ids = names => names.map(n => CITY_BY_NAME[n] ? CITY_BY_NAME[n].id : CITIES[0].id);
+  if (kind === "fukuoka") return encodeB64({ n:"福岡＆春日連合", d:ids(["福岡市","春日市","太宰府市","久留米市","鹿児島市","北九州市","糸島市","宗像市"]), w:CITY_BY_NAME["港区"].id }, "JCR6-");
+  return encodeB64({ n:"丸亀うどん最強軍", d:ids(["大阪市","丸亀市","高松市","金沢市","宇都宮市","熱海市","別府市","浦安市"]), w:CITY_BY_NAME["千代田区"].id }, "JCR6-");
+}
+function renderPvpTab() {
+  const inp = document.getElementById("pvp-name-input");
+  if (inp && document.activeElement !== inp) inp.value = state.playerName;
+  document.getElementById("pvp-wins").textContent = state.pvpWins || 0;
+  document.getElementById("pvp-games").textContent = state.pvpGames || 0;
+  const today = new Date().toISOString().slice(0, 10);
+  document.getElementById("pvp-daily-reward").textContent = `${state.pvpRewardDate === today ? state.pvpRewardCount : 0} / 3回`;
+  document.getElementById("pvp-my-deck-code").textContent = generateDeckCode();
+}
+
+if (bc) {
+  bc.onmessage = (ev) => {
+    const m = ev.data;
+    if (!m || !activeRoomCode || m.code !== activeRoomCode) return;
+    if (m.type === "join" && bcRole === "host" && !btl) {
+      bc.postMessage({ type:"accept", code:activeRoomCode, name:state.playerName, deck:state.deck, wardId:state.wardId });
+      startBattle(0, { mode:"online", role:"host", roomCode:activeRoomCode, oppName:m.name, oppDeck:m.deck, oppWardId:m.wardId });
+    } else if (m.type === "accept" && bcRole === "guest" && !btl) {
+      startBattle(0, { mode:"online", role:"guest", roomCode:activeRoomCode, oppName:m.name, oppDeck:m.deck, oppWardId:m.wardId });
+    } else if (m.type === "spawn" && btl && btl.isOnline) {
+      const c = CITY_BY_ID[m.cid];
+      if (c) spawnUnit(c, 1, m.x, m.y);
+    }
+  };
+}
+
+/* =========================================================================
+   11. LiveOps 設定モーダル・引き継ぎ・メンテナンス画面
+   ========================================================================= */
+function applyLiveConfigUI() {
+  const ov = document.getElementById("maint-overlay");
+  if (LIVE_CONFIG.maintenance && LIVE_CONFIG.maintenance.enabled && !adminBypass) {
+    document.getElementById("maint-ver").textContent = LIVE_CONFIG.patchId;
+    document.getElementById("maint-msg").textContent = LIVE_CONFIG.maintenance.message;
+    document.getElementById("maint-eta").textContent = LIVE_CONFIG.maintenance.eta;
+    ov.classList.remove("hidden");
+  } else {
+    ov.classList.add("hidden");
+  }
+  renderAll();
+  if (state.region && !(LIVE_CONFIG.maintenance && LIVE_CONFIG.maintenance.enabled && !adminBypass)) {
+    const pid = LIVE_CONFIG.patchId;
+    if (pid && !state.claimedPatches.includes(pid)) {
+      const apo = LIVE_CONFIG.apology || { gems:0, tickets:0 };
+      if (apo.gems > 0 || apo.tickets > 0 || LIVE_CONFIG.patchNotes) {
+        openModal(`<div style="text-align:center;">
+          <div class="ver-pill" style="display:inline-block; margin-bottom:6px;">UPDATE ${pid}</div>
+          <h3 style="color:var(--accent-gold); margin-bottom:8px;">📢 メンテナンス完了＆お知らせ</h3>
+          <div class="panel" style="text-align:left; font-size:12px; line-height:1.6;">${(LIVE_CONFIG.patchNotes||"").replace(/\n/g,"<br>")}</div>
+          ${(apo.gems>0||apo.tickets>0) ? `<div style="font-size:13px; font-weight:800; color:#7dd3fc; margin-bottom:10px;">お詫び：${apo.gems>0?'💎'+apo.gems+' ':''}${apo.tickets>0?'🎫'+apo.tickets:''}</div>` : ''}
+          <button type="button" class="btn btn-gold" style="width:100%;" data-action="claim-patch-apology">🎁 お詫びを受け取る</button>
+        </div>`);
+      }
+    }
+  }
+}
+
+function fetchLiveConfigSafe(showFeedback = false) {
+  let merged = deepClone(DEFAULT_LIVE_CONFIG);
+  const localOv = SafeStorage.getItem(LIVEOPS_KEY);
+  if (localOv) { try { merged = mergeLiveConfig(merged, JSON.parse(localOv)); } catch (e) {} }
+  if (location.protocol !== "file:") {
+    fetch("./config.json?t=" + Date.now(), { cache: "no-store" })
+      .then(r => r.ok ? r.json() : null)
+      .then(json => {
+        if (json) {
+          LIVE_CONFIG = mergeLiveConfig(merged, json);
+          applyLiveConfigUI();
+        }
+        if (showFeedback) showToast("最新設定を確認しました！");
+      })
+      .catch(() => { if (showFeedback) showToast("ローカル設定で動作中です"); });
+  } else if (showFeedback) {
+    showToast("ローカル設定で動作中です");
+  }
+}
+
+function downloadFile(name, text) {
+  const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+function openSettingsModal(tab = "general") {
+  const tabs = `<div class="modal-tabs">
+    <button type="button" class="btn btn-sm ${tab==='general'?'btn-gold':''}" data-action="settings-tab" data-id="general">⚙️ 一般</button>
+    <button type="button" class="btn btn-sm ${tab==='transfer'?'btn-cyan':''}" data-action="settings-tab" data-id="transfer">💾 データ引き継ぎ</button>
+    <button type="button" class="btn btn-sm ${tab==='admin'?'btn-purple':''}" data-action="settings-tab" data-id="admin">🛠️ 運営管理</button>
+  </div>`;
+  let body = "";
+  if (tab === "general") {
+    body = `<div class="panel" style="font-size:12px;">バージョン：<strong style="color:#fde047;">${LIVE_CONFIG.patchId}</strong><br><span style="color:var(--text-sub);">仕様変更・メンテ時もセーブデータは完全保護されます。</span></div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button type="button" class="btn btn-cyan" data-action="liveops-refresh">🔄 最新設定・メンテ状況を確認</button>
+        <button type="button" class="btn btn-red" data-action="confirm-reset">🗑️ セーブデータを完全リセット</button>
+        <button type="button" class="btn" data-action="close-modal">閉じる</button>
+      </div>`;
+  } else if (tab === "transfer") {
+    const code = encodeB64(state, "JCRS-");
+    body = `<div style="font-size:12px; font-weight:800; color:var(--accent-gold); margin-bottom:4px;">📤 引き継ぎコード</div>
+      <div class="deck-code-box" style="max-height:70px; overflow-y:auto; margin-bottom:6px;">${code}</div>
+      <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm btn-cyan" data-action="save-copy">📋 コピー</button>
+        <button type="button" class="btn btn-sm btn-gold" data-action="save-download">📥 JSON保存</button>
+      </div>
+      <div style="font-size:12px; font-weight:800; color:#fda4af; margin-bottom:4px;">📥 コードから復元</div>
+      <textarea id="import-save-input" class="pvp-input" rows="3" placeholder="JCRS-... を貼り付け" style="margin-bottom:8px;"></textarea>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" class="btn btn-red" data-action="save-import">🔄 復元する</button>
+        <button type="button" class="btn" data-action="close-modal">閉じる</button>
+      </div>`;
+  } else if (!adminUnlocked) {
+    body = `<div class="panel" style="text-align:center;">
+      <div style="font-size:13px; font-weight:800; color:#d8b4fe; margin-bottom:6px;">🔒 運営管理コンソール（初期PIN: 8150）</div>
+      <input id="admin-pin-input" class="pvp-input" type="password" style="text-align:center; letter-spacing:4px; margin-bottom:10px;" placeholder="PIN">
+      <div style="display:flex; gap:8px; justify-content:center;">
+        <button type="button" class="btn btn-purple" data-action="admin-unlock">🔓 ログイン</button>
+        <button type="button" class="btn" data-action="close-modal">閉じる</button>
+      </div></div>`;
+  } else {
+    const c = LIVE_CONFIG;
+    body = `<div class="panel" style="padding:10px;">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:12px;">
+        <input type="checkbox" id="adm-maint" ${c.maintenance.enabled?'checked':''} style="width:18px; height:18px;">
+        <label for="adm-maint" style="font-weight:800; color:#fca5a5;">🚧 メンテナンス画面をON</label>
+      </div>
+      <div class="live-grid">
+        <div class="live-field"><label>バージョンID</label><input id="adm-ver" value="${c.patchId}"></div>
+        <div class="live-field"><label>終了予定</label><input id="adm-eta" value="${c.maintenance.eta}"></div>
+        <div class="live-field"><label>お詫び💎</label><input id="adm-ag" type="number" value="${c.apology.gems}"></div>
+        <div class="live-field"><label>お詫び🎫</label><input id="adm-at" type="number" value="${c.apology.tickets}"></div>
+        <div class="live-field"><label>本丸HP倍率</label><input id="adm-mh" type="number" step="0.1" value="${c.battle.mainHpMult}"></div>
+        <div class="live-field"><label>通常ガチャ💎</label><input id="adm-gn" type="number" value="${c.gacha.normalCost}"></div>
+        <div class="live-field"><label>福岡倍率</label><input id="adm-fk" type="number" step="0.1" value="${c.specialCities.fukuokaMult}"></div>
+        <div class="live-field"><label>丸亀見切り%</label><input id="adm-mg" type="number" value="${c.specialCities.marugameDodge}"></div>
+      </div>
+      <div class="live-field"><label>パッチノート</label><textarea id="adm-notes" rows="2">${c.patchNotes}</textarea></div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:6px;">
+      <button type="button" class="btn btn-gold" data-action="admin-apply">🚀 この端末に即時反映（セーブ維持）</button>
+      <button type="button" class="btn btn-cyan" data-action="admin-dl-json">📥 config.json ダウンロード（GitHub用）</button>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <button type="button" class="btn btn-sm btn-red" data-action="admin-reset-cfg">↩️ 初期仕様に戻す</button>
+        <button type="button" class="btn btn-sm" data-action="close-modal">閉じる</button>
+      </div>
+    </div>`;
+  }
+  openModal(`<h3 style="color:var(--accent-gold); margin-bottom:10px;">⚙️ 設定・LiveOps運営</h3>${tabs}${body}`);
+}
+
+function readAdminConfig() {
+  const num = (id, d) => { const v = Number(document.getElementById(id)?.value); return Number.isFinite(v) ? v : d; };
+  const n = deepClone(LIVE_CONFIG);
+  n.maintenance.enabled = !!document.getElementById("adm-maint")?.checked;
+  n.patchId = (document.getElementById("adm-ver")?.value || "v6.1").trim();
+  n.maintenance.eta = document.getElementById("adm-eta")?.value || "";
+  n.apology.gems = Math.max(0, Math.floor(num("adm-ag", 0)));
+  n.apology.tickets = Math.max(0, Math.floor(num("adm-at", 0)));
+  n.battle.mainHpMult = Math.max(0.1, num("adm-mh", 1));
+  n.gacha.normalCost = Math.max(10, Math.floor(num("adm-gn", 100)));
+  n.specialCities.fukuokaMult = Math.max(0.5, num("adm-fk", 1.5));
+  n.specialCities.marugameDodge = Math.max(0, Math.min(99, num("adm-mg", 85)));
+  n.patchNotes = document.getElementById("adm-notes")?.value || "";
+  return n;
+}
+
+/* =========================================================================
+   12. 全アクション統合ハンドラ
+   ========================================================================= */
+function handleAction(action, id, target, el) {
+  switch (action) {
+    case "switch-tab": switchTab(id); break;
+    case "open-settings": openSettingsModal("general"); break;
+    case "settings-tab": openSettingsModal(id); break;
+    case "close-modal": closeModal(); break;
+    case "modal-backdrop": if (target === el && el.dataset.locked !== "1") closeModal(); break;
+    case "claim-login": {
+      const today = new Date().toISOString().slice(0, 10);
+      if (state.lastLogin === today) break;
+      const amt = (LIVE_CONFIG.rewards && LIVE_CONFIG.rewards.loginGems) || 500;
+      state.lastLogin = today; state.gems += amt; saveGame(); updateHeader();
+      showToast(`毎日ログインボーナス +${amt}ジェム を獲得！`);
+      break;
+    }
+    case "select-region": {
+      state.region = id;
+      const starters = CITIES.filter(c => c.region === id && c.cat === "normal").sort((a,b) => a.pop - b.pop).slice(0, 9);
+      starters.forEach(c => { state.owned[c.id] = true; });
+      state.deck = starters.slice(0, 8).map(c => c.id);
+      state.tickets = 1; state.gems = 200;
+      saveGame(); closeModal(); renderAll();
+      showToast(`${id}の一般市9体＆レアチケット1枚を獲得！`);
+      break;
+    }
+    case "start-battle": startBattle(Number(id)); break;
+    case "auto-deck": {
+      const owned = Object.keys(state.owned).map(x => CITY_BY_ID[x]).filter(Boolean);
+      const wards = owned.filter(c => c.cat === "ward");
+      if (wards.length) state.wardId = wards[0].id;
+      const units = owned.filter(c => c.cat !== "ward").sort((a,b) => getCityStats(b).power - getCityStats(a).power);
+      const d = []; let s = 0, co = 0;
+      for (const u of units) {
+        if (d.length >= 8) break;
+        if (u.cat === "seirei") { if (s >= 1) continue; s++; }
+        if (u.cat === "core") { if (co >= 2) continue; co++; }
+        d.push(u.id);
+      }
+      state.deck = d; saveGame(); renderDeck(); renderOwnedList(); showToast("最強デッキを自動編成しました！");
+      break;
+    }
+    case "unset-ward": state.wardId = ""; saveGame(); renderDeck(); break;
+    case "city-detail": openCityDetail(id); break;
+    case "toggle-ward": state.wardId = (state.wardId === id) ? "" : id; saveGame(); renderDeck(); renderOwnedList(); openCityDetail(id); break;
+    case "toggle-deck": {
+      const c = CITY_BY_ID[id];
+      if (state.deck.includes(id)) state.deck = state.deck.filter(x => x !== id);
+      else {
+        if (state.deck.length >= 8) { showToast("デッキは最大8枚までです"); break; }
+        if (c.cat === "seirei" && state.deck.some(x => CITY_BY_ID[x].cat === "seirei")) { showToast("政令市は1枚までです"); break; }
+        if (c.cat === "core" && state.deck.filter(x => CITY_BY_ID[x].cat === "core").length >= 2) { showToast("中核市は2枚までです"); break; }
+        state.deck.push(id);
+      }
+      saveGame(); renderDeck(); renderOwnedList(); openCityDetail(id);
+      break;
+    }
+    case "gacha-tab": currentGacha = id; renderGachaStage(); break;
+    case "gacha-pull": { const [gt, gc] = id.split(":"); pullGacha(gt, Number(gc)); break; }
+    case "quiz-start": startQuizQuestion(); break;
+    case "quiz-answer": {
+      if (!currentQuiz) break;
+      const { correct, totalReward } = currentQuiz; currentQuiz = null;
+      if (id === correct) {
+        quizStreak++; state.gems += totalReward; saveGame(); updateHeader();
+        document.getElementById("quiz-area").innerHTML = `<div style="color:#4ade80; font-weight:800; margin-bottom:8px;">⭕ 正解！ +${totalReward}💎（連続${quizStreak}問）</div><button type="button" class="btn btn-cyan" data-action="quiz-start">次の問題へ</button>`;
+      } else {
+        quizStreak = 0;
+        document.getElementById("quiz-area").innerHTML = `<div style="color:#f87171; font-weight:800; margin-bottom:8px;">❌ 不正解… 正解は「${correct}」</div><button type="button" class="btn btn-cyan" data-action="quiz-start">もう一度挑戦</button>`;
+      }
+      break;
+    }
+    case "mg-start": startMiniGame(); break;
+    case "mg-pick": {
+      if (!mgTarget || mgLeft <= 0) break;
+      if (mgTarget.region === id) { mgScore++; showToast("⭕ 正解！"); } else showToast(`❌ ${mgTarget.name}は ${mgTarget.region}`);
+      nextMiniGameCity();
+      break;
+    }
+    case "btl-speed": if (btl) { btl.speedMult = btl.speedMult === 1 ? 2 : 1; document.getElementById("btl-speed-btn").textContent = btl.speedMult + "x"; } break;
+    case "btl-pause": if (btl && !btl.over) { btl.paused = !btl.paused; document.getElementById("btl-pause-btn").textContent = btl.paused ? "▶" : "⏸"; if (!btl.paused) btl.lastTs = performance.now(); } break;
+    case "btl-retreat": if (btl) { btl.over = true; cancelAnimationFrame(btlRaf); document.getElementById("battle-screen").classList.add("hidden"); document.getElementById("ult-btn").classList.add("hidden"); btl = null; } break;
+    case "btl-ult": triggerSeireiUltimate(); break;
+    case "btl-hand": {
+      const idx = Number(id);
+      if (!btl || btl.over || btl.paused) break;
+      if (btl.selectedHandIdx === idx) deploySelectedUnit(0.5, 0.70);
+      else { btl.selectedHandIdx = idx; renderBattleHand(); }
+      break;
+    }
+    case "btl-quick-deploy": deploySelectedUnit(0.5, 0.70); break;
+    case "btl-finish": closeModal(); document.getElementById("battle-screen").classList.add("hidden"); document.getElementById("ult-btn").classList.add("hidden"); btl = null; break;
+    case "pvp-save-name": state.playerName = (document.getElementById("pvp-name-input").value || "").trim().slice(0,16) || "名無しの司令官"; saveGame(); renderPvpTab(); showToast("司令官名を保存しました！"); break;
+    case "pvp-copy-deck": copyText(generateDeckCode()); break;
+    case "pvp-refresh-deck": renderPvpTab(); showToast("最新デッキで再発行しました"); break;
+    case "pvp-sample-code": document.getElementById("pvp-enemy-deck-input").value = getSampleDeckCode(id); showToast("強敵コードをセットしました！"); break;
+    case "pvp-start-deckcode": {
+      const p = decodeB64(document.getElementById("pvp-enemy-deck-input").value, "JCR6-");
+      if (!p || !Array.isArray(p.d) || p.d.length < 4) { showToast("デッキコードが正しくありません（JCR6-...）"); break; }
+      startBattle(0, { mode:"deckcode", oppName:p.n || "友達", oppDeck:p.d, oppWardId:p.w || "" });
+      break;
+    }
+    case "pvp-create-room": {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let code = "";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      activeRoomCode = code; bcRole = "host";
+      document.getElementById("pvp-room-controls").classList.add("hidden");
+      const w = document.getElementById("pvp-waiting-area");
+      w.classList.remove("hidden");
+      w.innerHTML = `<div style="text-align:center;"><div class="pvp-code-display">${code}</div>
+        <div style="font-size:11px; color:var(--text-sub); margin-bottom:8px;">別タブでこの6桁コードを入力して入室してください</div>
+        <button type="button" class="btn btn-sm btn-cyan" data-action="pvp-copy-room" data-id="${code}">📋 コピー</button>
+        <button type="button" class="btn btn-sm btn-red" data-action="pvp-close-room">🚪 閉じる</button></div>`;
+      break;
+    }
+    case "pvp-copy-room": copyText(id); break;
+    case "pvp-close-room": activeRoomCode = ""; bcRole = ""; document.getElementById("pvp-waiting-area").classList.add("hidden"); document.getElementById("pvp-room-controls").classList.remove("hidden"); break;
+    case "pvp-join-room": {
+      const code = (document.getElementById("pvp-room-input").value || "").trim().toUpperCase();
+      if (code.length !== 6) { showToast("6桁コードを入力してください"); break; }
+      activeRoomCode = code; bcRole = "guest";
+      if (bc) bc.postMessage({ type:"join", code, name:state.playerName, deck:state.deck, wardId:state.wardId });
+      showToast("入室リクエストを送信しました（別タブの部屋へ接続中）");
+      break;
+    }
+    case "liveops-refresh": fetchLiveConfigSafe(true); break;
+    case "maint-reload": fetchLiveConfigSafe(true); break;
+    case "maint-bypass": openModal(`<h3 style="color:#fde047; margin-bottom:8px;">🛠️ 運営バイパス</h3><input id="bp-pin" class="pvp-input" type="password" style="text-align:center; margin-bottom:10px;" placeholder="PIN (8150)"><button type="button" class="btn btn-gold" style="width:100%;" data-action="maint-bypass-go">入場</button>`); break;
+    case "maint-bypass-go": if ((document.getElementById("bp-pin")?.value||"").trim() === LIVE_CONFIG.adminPin) { adminBypass = true; adminUnlocked = true; closeModal(); applyLiveConfigUI(); } else showToast("PINが違います"); break;
+    case "claim-patch-apology": {
+      const pid = LIVE_CONFIG.patchId;
+      if (!state.claimedPatches.includes(pid)) {
+        state.gems += (LIVE_CONFIG.apology?.gems || 0);
+        state.tickets += (LIVE_CONFIG.apology?.tickets || 0);
+        state.claimedPatches.push(pid); saveGame(); updateHeader();
+      }
+      closeModal(); showToast("お詫びを受け取りました！");
+      break;
+    }
+    case "save-copy": copyText(encodeB64(state, "JCRS-")); break;
+    case "save-download": downloadFile("jcr_save.json", JSON.stringify(state, null, 2)); showToast("セーブファイルを保存しました"); break;
+    case "save-import": {
+      const obj = decodeB64(document.getElementById("import-save-input")?.value, "JCRS-");
+      if (!obj || typeof obj.owned !== "object") { showToast("コードが正しくありません"); break; }
+      state = Object.assign(state, obj); repairState(); saveGame(); closeModal(); renderAll(); showToast("セーブデータを復元しました！");
+      break;
+    }
+    case "admin-unlock": if ((document.getElementById("admin-pin-input")?.value||"").trim() === LIVE_CONFIG.adminPin) { adminUnlocked = true; openSettingsModal("admin"); } else showToast("PINが違います（初期PIN: 8150）"); break;
+    case "admin-apply": LIVE_CONFIG = readAdminConfig(); SafeStorage.setItem(LIVEOPS_KEY, JSON.stringify(LIVE_CONFIG)); closeModal(); applyLiveConfigUI(); showToast("仕様を即時反映しました！（セーブ維持）"); break;
+    case "admin-dl-json": downloadFile("config.json", JSON.stringify(readAdminConfig(), null, 2)); showToast("config.json をダウンロードしました！"); break;
+    case "admin-reset-cfg": SafeStorage.removeItem(LIVEOPS_KEY); LIVE_CONFIG = deepClone(DEFAULT_LIVE_CONFIG); adminBypass = false; closeModal(); applyLiveConfigUI(); showToast("初期仕様に戻しました"); break;
+    case "confirm-reset": openModal(`<h3 style="color:#f87171; margin-bottom:10px;">⚠️ データリセット</h3><p style="font-size:12px; margin-bottom:12px;">本当にすべてのデータを初期化しますか？</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button type="button" class="btn" data-action="close-modal">キャンセル</button><button type="button" class="btn btn-red" data-action="do-reset">初期化する</button></div>`); break;
+    case "do-reset": SafeStorage.removeItem(SAVE_KEY); state = { schemaVersion:6, region:"", gems:200, tickets:1, lastLogin:"", owned:{}, deck:[], wardId:"", clearedMax:0, playerName:"名無しの司令官", pvpWins:0, pvpGames:0, pvpRewardDate:"", pvpRewardCount:0, claimedPatches:[] }; closeModal(); renderAll(); showRegionSelectModal(); break;
+  }
+}
+
+document.getElementById("own-cat").addEventListener("change", renderOwnedList);
+document.getElementById("own-sort").addEventListener("change", renderOwnedList);
+document.getElementById("own-search").addEventListener("input", renderOwnedList);
+document.getElementById("dex-pref").addEventListener("change", renderDex);
+document.getElementById("dex-cat").addEventListener("change", renderDex);
+document.getElementById("dex-search").addEventListener("input", renderDex);
+
+function renderAll() {
+  updateHeader();
+  renderStoryList();
+  renderDeck();
+  renderOwnedList();
+  renderGachaStage();
+  renderDex();
+  renderPvpTab();
+}
+
+window.addEventListener("load", () => {
+  loadGame();
+  initDexFilters();
+  renderAll();
+  if (!state.region || Object.keys(state.owned).length === 0) showRegionSelectModal();
+  setTimeout(() => fetchLiveConfigSafe(false), 120);
+});
+</script>
+</body>
+</html>

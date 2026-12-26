@@ -1086,6 +1086,8 @@ function switchTab(tab) {
   if (tab === "dex") renderDex();
   if (tab === "gacha") renderGachaStage();
   if (tab === "home") renderStoryList();
+  renderMetroBattles();
+
   if (tab === "pvp") renderPvpTab();
 }
 
@@ -1140,6 +1142,7 @@ function renderStoryList() {
         <button type="button" class="btn btn-sm ${s.isBoss?'btn-gold':'btn-red'}" data-action="start-battle" data-id="${s.ch}" ${locked?'disabled':''}>⚔️ 出撃</button>
       </div>`;
   }).join("");
+  renderMetroBattles();
 }
 
 function cityCardHTML(c, inDeck, locked) {

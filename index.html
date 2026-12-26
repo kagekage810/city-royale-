@@ -2040,6 +2040,20 @@ function endBattle(win) {
     saveGame(); updateHeader(); renderPvpTab();
   } else if (win) {
     if (btl.isMock) { state.gems += 20; rewardText = "模擬戦勝利報酬：💎+20"; }
+          else if (chap.metroId) {
+      const mNum = parseInt(chap.metroId.replace("metro-", ""), 10) || 0;
+      const metroMax = state.metroClearedMax || 0;
+      if (mNum > metroMax) {
+        state.metroClearedMax = mNum;
+        state.gems += chap.gemReward;
+        if (chap.ticketReward) state.tickets += chap.ticketReward;
+        rewardText = `EX初回クリア報酬：💎+${chap.gemReward}` + (chap.ticketReward ? ` 🎫レアチケット+${chap.ticketReward}` : "");
+      } else {
+        state.gems += 50;
+        rewardText = "EX周回クリア報酬：💎+50";
+      }
+    }
+
     else if (chap.ch > state.clearedMax) {
       state.clearedMax = chap.ch; state.gems += chap.gemReward;
       if (chap.ticketReward) state.tickets += chap.ticketReward;

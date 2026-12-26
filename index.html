@@ -1753,7 +1753,7 @@ function performAttack(u, target) {
 
 function applyDamageToUnit(u, dmg, isAoe) {
   const sc = LIVE_CONFIG.specialCities || DEFAULT_LIVE_CONFIG.specialCities;
-  if (u.city.name === "丸亀市" && Math.random() * 100 < (sc.marugameDodge ?? 85)) {
+  if (u.city.name === "丸亀市" && Math.random() * 100 < (sc.marugameDodge ?? 70)) {
     u.afterimage = 0.4;
     btl.popups.push({ text:"見切り!", x:u.x, y:u.y-0.03, color:"#38bdf8", t:0, dur:0.75 });
     return;

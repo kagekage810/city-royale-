@@ -1792,7 +1792,7 @@ function updateBattle(dt) {
 
   if (!btl.isOnline) {
     btl.eSpawnCd -= dt;
-    if (btl.eSpawnCd <= 0 && btl.eElixir >= 4) {
+  if (btl.eSpawnCd <= 0 && btl.eElixir >= (btl.chap && btl.chap.metroId ? 8 : 4)) {
       const c = CITY_BY_ID[btl.enemyDeck[Math.floor(Math.random() * btl.enemyDeck.length)]];
       if (c && btl.eElixir >= c.cost) {
         btl.eElixir -= c.cost;

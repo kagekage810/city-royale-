@@ -500,6 +500,10 @@ nav {
             <span style="font-size:11px; color:var(--text-sub);">お試し強敵コード：</span>
             <button type="button" class="btn btn-sm btn-purple" data-action="pvp-sample-code" data-id="fukuoka">🔥 福岡＆春日・太宰府連合</button>
             <button type="button" class="btn btn-sm btn-gold" data-action="pvp-sample-code" data-id="marugame">🍜 丸亀うどん＆大阪最強軍</button>
+            <button type="button" class="btn btn-sm btn-red" data-action="pvp-sample-code" data-id="maru4">🍜 超・丸亀＆春日・太宰府(最強4体)</button>
+<button type="button" class="btn btn-sm btn-cyan" data-action="pvp-sample-code" data-id="world">🌍 世界都市オールスターズ</button>
+<button type="button" class="btn btn-sm btn-purple" data-action="pvp-sample-code" data-id="seirei">🏯 政令市・三大都市圏連合</button>
+
           </div>
         </div>
       </div>
@@ -2273,6 +2277,10 @@ function generateDeckCode() { return encodeB64({ n: state.playerName, d: state.d
 function getSampleDeckCode(kind) {
   const ids = names => names.map(n => CITY_BY_NAME[n] ? CITY_BY_NAME[n].id : CITIES[0].id);
   if (kind === "fukuoka") return encodeB64({ n:"福岡＆春日連合", d:ids(["福岡市","春日市","太宰府市","久留米市","鹿児島市","北九州市","糸島市","宗像市"]), w:CITY_BY_NAME["港区"].id }, "JCR6-");
+    if (kind === "maru4") return encodeB64({ n:"超・丸亀＆春日・太宰府", d:ids(["30年後丸亀市","丸亀市","春日市","太宰府市"]), w:CITY_BY_NAME["千代田区"]?.id||"" }, "JCR6-");
+  if (kind === "world") return encodeB64({ n:"世界都市オールスターズ", d:ids(["平壌","グンマー帝国","モスクワ","ニューヨーク","パリ","全盛期北九州","台北","ドバイ"]), w:CITY_BY_NAME["港区"]?.id||"" }, "JCR6-");
+  if (kind === "seirei") return encodeB64({ n:"政令市・三大都市圏連合", d:ids(["横浜市","大阪市","名古屋市","札幌市","福岡市","京都市","神戸市","仙台市"]), w:CITY_BY_NAME["新宿区"]?.id||"" }, "JCR6-");
+
   return encodeB64({ n:"丸亀うどん最強軍", d:ids(["大阪市","丸亀市","高松市","金沢市","宇都宮市","熱海市","別府市","浦安市"]), w:CITY_BY_NAME["千代田区"].id }, "JCR6-");
 }
 function renderPvpTab() {

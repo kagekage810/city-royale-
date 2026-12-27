@@ -1678,7 +1678,12 @@ function renderMetroBattles() {
       for (let k = 0; k < bossCount; k++) {
         if (pickList.length) enemyDeck[k] = pickList[Math.floor(Math.random() * pickList.length)].id;
       }
+          } 
+              if (chap.towerFl) {
+      const elites = CITIES.filter(c => c.cat === "world" || c.cat === "seirei" || ["丸亀市","春日市","太宰府市"].includes(c.name));
+      enemyDeck = Array.from({ length: 8 }, () => elites[Math.floor(Math.random() * elites.length)].id);
     }
+
 
   }
 
@@ -1885,7 +1890,7 @@ function updateBattle(dt) {
 
   if (!btl.isOnline) {
     btl.eSpawnCd -= dt;
-  if (btl.eSpawnCd <= 0 && btl.eElixir >= (btl.chap && btl.chap.metroId ? 8 : 4)) {
+      if (btl.eSpawnCd <= 0 && btl.eElixir >= (btl.chap && (btl.chap.metroId || btl.chap.towerFl) ? 8 : 4)) {
       const c = CITY_BY_ID[btl.enemyDeck[Math.floor(Math.random() * btl.enemyDeck.length)]];
       if (c && btl.eElixir >= c.cost) {
         btl.eElixir -= c.cost;
@@ -2245,6 +2250,12 @@ function endBattle(win) {
     saveGame(); updateHeader(); renderPvpTab();
   } else if (win) {
     if (btl.isMock) { state.gems += 20; rewardText = "模擬戦勝利報酬：💎+20"; }
+          else if (chap.towerFl) {
+      if (chap.towerFl > (state.towerMax || 0)) state.towerMax = chap.towerFl;
+      state.gems += chap.gemReward;
+      rewardText = `🗼無限タワー ${chap.towerFl}階突破！報酬：💎+${chap.gemReward}`;
+    }
+
           else if (chap.metroId) {
       const mNum = parseInt(chap.metroId.replace("metro-", ""), 10) || 0;
       const metroMax = state.metroClearedMax || 0;

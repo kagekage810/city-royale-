@@ -1520,6 +1520,21 @@ const METRO_SELECT_BATTLES = [
   { id: "metro-19", label: "EX-19", title: "火の国・熊本", region: "九州沖縄", enemyWard: "練馬区", gemReward: 1300, ticketReward: false, isBoss: false },
   { id: "metro-20", label: "EX-20", title: "【最終決戦】九州覇権・福岡＆大都市連合", region: "九州沖縄", enemyWard: "千代田区", gemReward: 2500, ticketReward: true, isBoss: true }
 ];
+const WORLD_TOUR = [
+  { id:"world-1", label:"W-1", title:"アジア圏・開戦", ward:"千代田区", gem:800, tk:0, hp:2.4, atk:1.8, boss:0 },
+  { id:"world-2", label:"W-2", title:"東アジア決戦", ward:"港区", gem:900, tk:0, hp:2.7, atk:2.0, boss:0 },
+  { id:"world-3", label:"W-3", title:"欧州クラシコ", ward:"中央区", gem:1000, tk:1, hp:3.0, atk:2.2, boss:1 },
+  { id:"world-4", label:"W-4", title:"ユーラシア覇王", ward:"新宿区", gem:1200, tk:0, hp:3.3, atk:2.4, boss:0 },
+  { id:"world-5", label:"W-5", title:"北米メガシティ", ward:"渋谷区", gem:1400, tk:0, hp:3.6, atk:2.6, boss:0 },
+  { id:"world-6", label:"W-6", title:"世界TOP頂上戦", ward:"千代田区", gem:2000, tk:2, hp:4.2, atk:3.0, boss:1 }
+];
+const TRIAL_STAGES = [
+  { id:"trial-1", label:"縛り1", title:"一般市のみ", desc:"全員が一般市", ward:"台東区", gem:1000, tk:1, hp:1.8, atk:1.4 },
+  { id:"trial-2", label:"縛り2", title:"コスト3以下", desc:"全員コスト3以下", ward:"品川区", gem:1000, tk:0, hp:2.0, atk:1.5 },
+  { id:"trial-3", label:"縛り3", title:"23区なし", desc:"東京23区枠を未設定", ward:"新宿区", gem:1200, tk:1, hp:2.8, atk:2.1 },
+  { id:"trial-4", label:"縛り4", title:"少数精鋭4枚", desc:"デッキ枚数4枚のみ", ward:"渋谷区", gem:1500, tk:1, hp:2.6, atk:2.0 },
+  { id:"trial-5", label:"縛り5", title:"地方統一", desc:"全員が同じ地方", ward:"中央区", gem:1500, tk:2, hp:3.0, atk:2.2 }
+];
 
 /* function renderMetroBattles() {
   const el = document.getElementById("metro-list");
@@ -1545,8 +1560,18 @@ function renderMetroBattles() {
     <div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:13px;color:#fde047;">🗼 無限タワー 第${tFl}階 ${tBoss?"【BOSS】":""}</strong><span class="badge" style="background:#b45309;">最高:${state.towerMax||0}階</span></div>
     <div style="font-size:10px;color:#7dd3fc;">報酬:💎${tBoss?1000:50} / 敵HP:${(3+(tFl-1)*0.25).toFixed(2)}倍・攻撃:${(2.2+(tFl-1)*0.15).toFixed(2)}倍</div>
     <button type="button" class="btn btn-sm btn-gold" data-action="start-battle" data-id="tower-${tFl}">🗼 ${tFl}階に挑む</button></div>`;
+  const wMax = state.worldClearedMax || 0;
+  const worldHtml = `<div style="grid-column:1/-1;font-size:12px;font-weight:700;color:#7dd3fc;margin-top:8px;">🌍 世界都市ワールドツアー</div>` + WORLD_TOUR.map((w, i) => {
+    const cl = (i + 1) <= wMax, lk = (i + 1) > wMax + 1;
+    return `<div class="story-card ${cl?"cleared":""} ${w.boss?"boss":""} ${lk?"locked-ch":""}"><strong>${w.label} ${w.title}</strong>${cl?' <span class="badge" style="background:#16a34a;">済</span>':""}<div style="font-size:10px;color:#7dd3fc;">報酬:💎${w.gem}${w.tk?" チケット×"+w.tk:""} / 敵HP:${w.hp}倍</div><button type="button" class="btn btn-sm ${w.boss?"btn-gold":"btn-cyan"}" data-action="start-battle" data-id="${w.id}">出撃</button></div>`;
+  }).join("");
+  const tMap = state.trialCleared || {};
+  const trialHtml = `<div style="grid-column:1/-1;font-size:12px;font-weight:700;color:#f9a8d4;margin-top:8px;">⛓️ 縛り試練</div>` + TRIAL_STAGES.map(t => {
+    const cl = !!tMap[t.id];
+    return `<div class="story-card ${cl?"cleared":""}"><strong>${t.label} ${t.title}</strong>${cl?' <span class="badge" style="background:#16a34a;">済</span>':""}<div style="font-size:10px;color:#f9a8d4;">条件:${t.desc}</div><div style="font-size:10px;color:#7dd3fc;">初回:💎${t.gem}${t.tk?" チケット×"+t.tk:""}</div><button type="button" class="btn btn-sm btn-red" data-action="start-battle" data-id="${t.id}">挑む</button></div>`;
+  }).join("");
 
-  el.innerHTML = towerHtml + METRO_SELECT_BATTLES.map((s, i) => {
+    el.innerHTML = towerHtml + worldHtml + trialHtml + METRO_SELECT_BATTLES.map((s, i) => {
     const num = i + 1;
     const cleared = num <= metroMax;
     const locked = num > metroMax + 1;
@@ -1584,6 +1609,20 @@ function startBattle(chapterNum, customOpts = null) {
   const isTower = (typeof chapterNum === "string" && chapterNum.startsWith("tower-"));
   const towerFl = isTower ? (parseInt(chapterNum.split("-")[1], 10) || 1) : 0;
   const metroStage = isMetro ? METRO_SELECT_BATTLES.find(m => m.id === chapterNum) : null;
+    const isWorld = (typeof chapterNum === "string" && chapterNum.startsWith("world-"));
+  const worldStage = isWorld ? WORLD_TOUR.find(w => w.id === chapterNum) : null;
+  const isTrial = (typeof chapterNum === "string" && chapterNum.startsWith("trial-"));
+  const trialStage = isTrial ? TRIAL_STAGES.find(t => t.id === chapterNum) : null;
+  if (trialStage) {
+    const ds = state.deck.map(x => CITY_BY_ID[x]).filter(Boolean);
+    const ng = (trialStage.id === "trial-1" && ds.some(c => c.cat !== "normal"))
+      || (trialStage.id === "trial-2" && ds.some(c => c.cost > 3))
+      || (trialStage.id === "trial-3" && !!state.wardId)
+      || (trialStage.id === "trial-4" && state.deck.length !== 4)
+      || (trialStage.id === "trial-5" && new Set(ds.map(c => c.region)).size !== 1);
+    if (ng) { showToast(`条件未達: ${trialStage.desc}`); switchTab("deck"); return; }
+  }
+
   const isMock = (chapterNum === 0 && !isDeckCode && !isOnline && !isMetro && !isTower);
   const chap = (isDeckCode || isOnline) ? {
     ch: 0, title: `VS ${customOpts.oppName}`, region: "全国", isBoss: false, gemReward: 0, ticketReward: 0, hpScale: 1.0, atkScale: 1.0, enemyWard: ""
@@ -1592,6 +1631,17 @@ function startBattle(chapterNum, customOpts = null) {
     enemyWard: WARD23_DATA[(towerFl * 3) % 23].name, isBoss: (towerFl % 10 === 0),
     gemReward: (towerFl % 10 === 0) ? 1000 : 50, ticketReward: 0,
     hpScale: 3.0 + (towerFl - 1) * 0.25, atkScale: 2.2 + (towerFl - 1) * 0.15
+      } : worldStage ? {
+    ch: 0, worldId: worldStage.id, title: `🌍 ${worldStage.label} ${worldStage.title}`, region: "全国",
+    enemyWard: worldStage.ward, isBoss: !!worldStage.boss,
+    gemReward: worldStage.gem, ticketReward: worldStage.tk,
+    hpScale: worldStage.hp, atkScale: worldStage.atk
+  } : trialStage ? {
+    ch: 0, trialId: trialStage.id, title: `⛓️ ${trialStage.label} ${trialStage.title}`, region: "全国",
+    enemyWard: trialStage.ward, isBoss: false,
+    gemReward: trialStage.gem, ticketReward: trialStage.tk,
+    hpScale: trialStage.hp, atkScale: trialStage.atk
+
   } : metroStage ? {
 
     ch: 0,
@@ -1682,6 +1732,20 @@ function renderMetroBattles() {
               if (chap.towerFl) {
       const elites = CITIES.filter(c => c.cat === "world" || c.cat === "seirei" || ["丸亀市","春日市","太宰府市"].includes(c.name));
       enemyDeck = Array.from({ length: 8 }, () => elites[Math.floor(Math.random() * elites.length)].id);
+    }
+    if (chap.worldId) {
+      const ws = CITIES.filter(c => c.cat === "world");
+      const ss = CITIES.filter(c => c.cat === "seirei");
+      const wp = ws.length ? ws : ss;
+      const wCnt = chap.isBoss ? 8 : 5;
+      if (wp.length) enemyDeck = Array.from({ length: 8 }, (_, k) => {
+        const srcW = (k < wCnt || !ss.length) ? wp : ss;
+        return srcW[Math.floor(Math.random() * srcW.length)].id;
+      });
+    }
+    if (chap.trialId) {
+      const ts = CITIES.filter(c => c.cat === "seirei" || c.cat === "core");
+      if (ts.length) enemyDeck = Array.from({ length: 8 }, () => ts[Math.floor(Math.random() * ts.length)].id);
     }
 
 
@@ -1890,7 +1954,7 @@ function updateBattle(dt) {
 
   if (!btl.isOnline) {
     btl.eSpawnCd -= dt;
-      if (btl.eSpawnCd <= 0 && btl.eElixir >= (btl.chap && (btl.chap.metroId || btl.chap.towerFl) ? 8 : 4)) {
+          if (btl.eSpawnCd <= 0 && btl.eElixir >= (btl.chap && (btl.chap.metroId || btl.chap.towerFl || btl.chap.worldId) ? 8 : 4)) {
       const c = CITY_BY_ID[btl.enemyDeck[Math.floor(Math.random() * btl.enemyDeck.length)]];
       if (c && btl.eElixir >= c.cost) {
         btl.eElixir -= c.cost;
@@ -2255,6 +2319,22 @@ function endBattle(win) {
       state.gems += chap.gemReward;
       rewardText = `🗼無限タワー ${chap.towerFl}階突破！報酬：💎+${chap.gemReward}`;
     }
+    else if (chap.worldId) {
+      const wn = parseInt(chap.worldId.replace("world-", ""), 10) || 0;
+      if (wn > (state.worldClearedMax || 0)) {
+        state.worldClearedMax = wn; state.gems += chap.gemReward;
+        if (chap.ticketReward) state.tickets += chap.ticketReward;
+        rewardText = `🌍初回:💎+${chap.gemReward}${chap.ticketReward ? ` 🎫+${chap.ticketReward}` : ""}`;
+      } else { state.gems += 100; rewardText = "🌍周回:💎+100"; }
+    }
+    else if (chap.trialId) {
+      if (!state.trialCleared) state.trialCleared = {};
+      if (!state.trialCleared[chap.trialId]) {
+        state.trialCleared[chap.trialId] = true; state.gems += chap.gemReward;
+        if (chap.ticketReward) state.tickets += chap.ticketReward;
+        rewardText = `⛓️初達成:💎+${chap.gemReward}${chap.ticketReward ? ` 🎫+${chap.ticketReward}` : ""}`;
+      } else { state.gems += 80; rewardText = "⛓️周回:💎+80"; }
+    }
 
           else if (chap.metroId) {
       const mNum = parseInt(chap.metroId.replace("metro-", ""), 10) || 0;
@@ -2521,8 +2601,9 @@ function handleAction(action, id, target, el) {
       showToast(`${id}の一般市9体＆レアチケット1枚を獲得！`);
       break;
     }
-          case "start-battle": startBattle(String(id).startsWith("metro-") || String(id).startsWith("tower-") ? id : Number(id)); break;
-    case "auto-deck": {
+                case "start-battle": startBattle(/^(metro|tower|world|trial)-/.test(String(id)) ? id : Number(id)); break;
+            case "auto-deck": {
+
       const owned = Object.keys(state.owned).map(x => CITY_BY_ID[x]).filter(Boolean);
       const wards = owned.filter(c => c.cat === "ward");
       if (wards.length) state.wardId = wards[0].id;

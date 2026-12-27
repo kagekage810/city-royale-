@@ -1539,7 +1539,14 @@ function renderMetroBattles() {
   const el = document.getElementById("metro-list");
   if (!el) return;
   const metroMax = state.metroClearedMax || 0;
-  el.innerHTML = METRO_SELECT_BATTLES.map((s, i) => {
+    const tFl = (state.towerMax || 0) + 1;
+  const tBoss = (tFl % 10 === 0);
+  const towerHtml = `<div class="story-card boss" style="border-color:#f59e0b;margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:13px;color:#fde047;">🗼 無限タワー 第${tFl}階 ${tBoss?"【BOSS】":""}</strong><span class="badge" style="background:#b45309;">最高:${state.towerMax||0}階</span></div>
+    <div style="font-size:10px;color:#7dd3fc;">報酬:💎${tBoss?1000:50} / 敵HP:${(3+(tFl-1)*0.25).toFixed(2)}倍・攻撃:${(2.2+(tFl-1)*0.15).toFixed(2)}倍</div>
+    <button type="button" class="btn btn-sm btn-gold" data-action="start-battle" data-id="tower-${tFl}">🗼 ${tFl}階に挑む</button></div>`;
+
+  el.innerHTML = towerHtml + METRO_SELECT_BATTLES.map((s, i) => {
     const num = i + 1;
     const cleared = num <= metroMax;
     const locked = num > metroMax + 1;
@@ -1573,12 +1580,20 @@ function startBattle(chapterNum, customOpts = null) {
   } : (STORY_CHAPTERS[chapterNum - 1] || STORY_CHAPTERS[0]);*/ 
     const isDeckCode = !!(customOpts && customOpts.mode === "deckcode");
   const isOnline = !!(customOpts && customOpts.mode === "online");
-  const isMetro = (typeof chapterNum === "string" && chapterNum.startsWith("metro-"));
+    const isMetro = (typeof chapterNum === "string" && chapterNum.startsWith("metro-"));
+  const isTower = (typeof chapterNum === "string" && chapterNum.startsWith("tower-"));
+  const towerFl = isTower ? (parseInt(chapterNum.split("-")[1], 10) || 1) : 0;
   const metroStage = isMetro ? METRO_SELECT_BATTLES.find(m => m.id === chapterNum) : null;
-  const isMock = (chapterNum === 0 && !isDeckCode && !isOnline && !isMetro);
+  const isMock = (chapterNum === 0 && !isDeckCode && !isOnline && !isMetro && !isTower);
   const chap = (isDeckCode || isOnline) ? {
-    ch: 0, title: `VS ${customOpts.oppName}`, region: "全国", isBoss: false, gemReward: 0, ticketReward: 0, hpScale: 1.0, atkScale: 1.0
+    ch: 0, title: `VS ${customOpts.oppName}`, region: "全国", isBoss: false, gemReward: 0, ticketReward: 0, hpScale: 1.0, atkScale: 1.0, enemyWard: ""
+  } : isTower ? {
+    ch: 0, towerFl, title: `🗼 無限タワー ${towerFl}階`, region: "全国",
+    enemyWard: WARD23_DATA[(towerFl * 3) % 23].name, isBoss: (towerFl % 10 === 0),
+    gemReward: (towerFl % 10 === 0) ? 1000 : 50, ticketReward: 0,
+    hpScale: 3.0 + (towerFl - 1) * 0.25, atkScale: 2.2 + (towerFl - 1) * 0.15
   } : metroStage ? {
+
     ch: 0,
     metroId: metroStage.id,
     title: `${metroStage.label} ${metroStage.title}`,

@@ -1,0 +1,42 @@
+{
+  "patchId": "gift-508785",
+  "adminPin": "お前カロリーとりすぎ",
+  "maintenance": {
+    "enabled": false,
+    "message": "バランス調整および新仕様の適用を行っています。完了までしばらくお待ちください。",
+    "eta": "まもなく完了予定"
+  },
+  "patchNotes": "・v6.1 完全安定版＆LiveOpsメンテナンス対応！\n・セーブデータ保護＆引き継ぎコード機能を追加！",
+  "apology": {
+    "gems": 50000,
+    "tickets": 1
+  },
+  "battle": {
+    "mainHpMult": 1,
+    "subHpMult": 1,
+    "elixirMult": 1
+  },
+  "gacha": {
+    "normalCost": 100,
+    "yaminabeCost": 400,
+    "wardCost": 5000,
+    "seireiRate": 0.01,
+    "coreRate": 1,
+    "specialRate": 15
+  },
+  "rewards": {
+    "loginGems": 500,
+    "quizMult": 1,
+    "minigameMult": 1
+  },
+  "specialCities": {
+    "fukuokaMult": 1.5,
+    "marugameDodge": 70,
+    "marugameHpMult": 0.5,
+    "marugameAtkMult": 1.75,
+    "kasugaHealMult": 1,
+    "kasugaAoeTaken": 1.6,
+    "dazaifuStun": 1.5,
+    "dazaifuSpdMult": 1
+  }
+}

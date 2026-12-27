@@ -1785,6 +1785,7 @@ function renderMetroBattles() {
   document.getElementById("btl-pause-btn").textContent = "⏸";
   document.getElementById("battle-screen").classList.remove("hidden");
   renderBattleHand();
+  playBgm((chap.isBoss || chap.towerFl || chap.worldId) ? "boss" : "battle");
 
   cancelAnimationFrame(btlRaf);
   requestAnimationFrame(() => {
@@ -2301,6 +2302,7 @@ function drawTower25D(ctx, t, w, h) {
 function endBattle(win) {
   if (!btl || btl.over) return;
   btl.over = true; cancelAnimationFrame(btlRaf);
+    playBgm("home");
   const chap = btl.chap;
   let rewardText = "";
   if (btl.isDeckCode || btl.isOnline) {
@@ -2363,6 +2365,61 @@ function endBattle(win) {
     <button type="button" class="btn btn-gold" data-action="btl-finish">戻る</button>
   </div>`, true);
 }
+const BGM_TRACKS = {
+  home: { ms: 240, w: "triangle", bw: "sine", v: 0.08,
+    m: [72,74,76,79,76,74,72,0,74,76,79,81,79,76,74,0],
+    b: [48,0,55,0,48,0,55,0,50,0,55,0,52,0,55,0] },
+  battle: { ms: 185, w: "square", bw: "triangle", v: 0.045,
+    m: [69,69,72,76,74,72,71,69,72,72,76,79,76,74,72,71],
+    b: [45,57,45,57,48,60,48,60,41,53,41,53,43,55,40,52] },
+  boss: { ms: 160, w: "sawtooth", bw: "triangle", v: 0.04,
+    m: [62,63,62,69,65,63,62,60,62,65,69,70,69,65,63,62],
+    b: [38,38,50,38,39,39,51,39,41,41,53,41,43,45,46,45] }
+};
+let bgmCtx = null, bgmTimer = null, bgmMode = "home", bgmStep = 0;
+let bgmMuted = localStorage.getItem("jcr_bgm_muted") === "1";
+function bgmTone(midi, type, dur, vol) {
+  if (!midi || !bgmCtx || bgmMuted || document.hidden) return;
+  const o = bgmCtx.createOscillator(), g = bgmCtx.createGain();
+  o.type = type; o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+  g.gain.setValueAtTime(vol, bgmCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, bgmCtx.currentTime + dur);
+  o.connect(g); g.connect(bgmCtx.destination);
+  o.start(); o.stop(bgmCtx.currentTime + dur);
+}
+function playBgm(mode) {
+  bgmMode = mode || "home"; bgmStep = 0;
+  if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+  if (bgmMuted || !bgmCtx) return;
+  if (bgmCtx.state === "suspended") bgmCtx.resume().catch(() => {});
+  const t = BGM_TRACKS[bgmMode] || BGM_TRACKS.home;
+  bgmTimer = setInterval(() => {
+    const i = bgmStep++ % t.m.length;
+    bgmTone(t.m[i], t.w, t.ms / 1000 * 0.9, t.v);
+    bgmTone(t.b[i], t.bw, t.ms / 1000 * 1.1, t.v * 0.8);
+  }, t.ms);
+}
+function initBgmUi() {
+  if (document.getElementById("bgm-toggle-btn")) return;
+  const b = document.createElement("button");
+  b.id = "bgm-toggle-btn"; b.type = "button";
+  b.textContent = bgmMuted ? "🔇" : "🔊";
+  b.style.cssText = "position:fixed;top:54px;right:8px;z-index:9999;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,0.25);background:rgba(15,23,42,0.82);color:#fff;font-size:16px;cursor:pointer;";
+  b.onclick = () => {
+    bgmMuted = !bgmMuted;
+    localStorage.setItem("jcr_bgm_muted", bgmMuted ? "1" : "0");
+    b.textContent = bgmMuted ? "🔇" : "🔊";
+    if (!bgmCtx) bgmCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (bgmMuted) { if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } }
+    else playBgm(bgmMode);
+  };
+  document.body.appendChild(b);
+  document.addEventListener("pointerdown", () => {
+    if (!bgmCtx) { bgmCtx = new (window.AudioContext || window.webkitAudioContext)(); if (!bgmMuted) playBgm(bgmMode); }
+    else if (bgmCtx.state === "suspended" && !bgmMuted) bgmCtx.resume().catch(() => {});
+  }, { passive: true });
+}
+initBgmUi();
 
 /* =========================================================================
    10. 友達対戦（デッキコード ＋ BroadcastChannel ルームコード）
@@ -2657,7 +2714,8 @@ function handleAction(action, id, target, el) {
     }
     case "btl-speed": if (btl) { btl.speedMult = btl.speedMult === 1 ? 2 : 1; document.getElementById("btl-speed-btn").textContent = btl.speedMult + "x"; } break;
     case "btl-pause": if (btl && !btl.over) { btl.paused = !btl.paused; document.getElementById("btl-pause-btn").textContent = btl.paused ? "▶" : "⏸"; if (!btl.paused) btl.lastTs = performance.now(); } break;
-    case "btl-retreat": if (btl) { btl.over = true; cancelAnimationFrame(btlRaf); document.getElementById("battle-screen").classList.add("hidden"); document.getElementById("ult-btn").classList.add("hidden"); btl = null; } break;
+    case "btl-retreat":playBgm("home"); 
+ if (btl) { btl.over = true; cancelAnimationFrame(btlRaf); document.getElementById("battle-screen").classList.add("hidden"); document.getElementById("ult-btn").classList.add("hidden"); btl = null; } break;
     case "btl-ult": triggerSeireiUltimate(); break;
     case "btl-hand": {
       const idx = Number(id);

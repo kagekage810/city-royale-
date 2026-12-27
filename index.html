@@ -920,6 +920,47 @@ function strHash(s) {
     CITY_BY_ID[id] = obj;
     CITY_BY_NAME[w.name] = obj;
   });
+    const WORLD_DATA = [
+    { name:"ロンドン", pref:"イギリス", role:"ranged", hp:2800, atk:420, aspd:1.1, spd:0.055, range:0.22, cost:8, ult:"ビッグ・ベン大鐘撃", skill:"長射程砲台・必殺で全体大ダメ＋押戻" },
+    { name:"ニューヨーク", pref:"アメリカ", role:"aoe", hp:2400, atk:550, aspd:1.2, spd:0.065, range:0.16, cost:8, ult:"ウォール街バブル", skill:"超火力・必殺で味方強化＆エリクサー+3" },
+    { name:"パリ", pref:"フランス", role:"aoe", hp:2600, atk:380, aspd:1.15, spd:0.06, range:0.18, cost:8, ult:"エッフェル光線", skill:"範囲攻撃・必殺で全体ダメ＋押戻" },
+    { name:"ソウル", pref:"韓国", role:"rush", hp:2500, atk:340, aspd:1.6, spd:0.085, range:0.10, cost:8, ult:"漢江の奇跡", skill:"超高速連撃・必殺で味方大回復＆強化" },
+    { name:"シンガポール", pref:"シンガポール", role:"aoe", hp:4200, atk:310, aspd:1.1, spd:0.055, range:0.16, cost:8, ult:"マーライオン砲", skill:"鉄壁バランス・必殺で全体大ダメ＋大押戻" },
+    { name:"アムステルダム", pref:"オランダ", role:"support", hp:2900, atk:320, aspd:1.3, spd:0.075, range:0.17, cost:8, ult:"風車トルネード", skill:"高速支援・必殺で敵吹飛＆エリクサー+4" },
+    { name:"上海", pref:"中国", role:"aoe", hp:3400, atk:440, aspd:1.1, spd:0.06, range:0.18, cost:8, ult:"東方明珠レーザー", skill:"広範囲殲滅・必殺で敵全体＆城に大ダメ" },
+    { name:"ベルリン", pref:"ドイツ", role:"melee", hp:4600, atk:290, aspd:1.0, spd:0.05, range:0.09, cost:8, ult:"ベルリンの壁", skill:"重装甲タンク・必殺で味方大回復＆強化" },
+    { name:"ドバイ", pref:"UAE", role:"aoe", hp:3800, atk:480, aspd:0.9, spd:0.045, range:0.15, cost:8, ult:"ブルジュ・ハリファ墜落", skill:"鈍足超パワー・必殺で敵全体に壊滅ダメ" },
+    { name:"マドリード", pref:"スペイン", role:"rush", hp:3100, atk:410, aspd:1.3, spd:0.08, range:0.10, cost:8, ult:"闘牛チャージ", skill:"突撃アタッカー・必殺で全体ダメ＆味方強化" },
+    { name:"メルボルン", pref:"オーストラリア", role:"support", hp:3600, atk:260, aspd:1.1, spd:0.06, range:0.19, cost:8, ult:"カフェブレイク", skill:"回復サポート・必殺で味方＆自軍城を大回復" },
+    { name:"シドニー", pref:"オーストラリア", role:"ranged", hp:2700, atk:430, aspd:1.15, spd:0.06, range:0.21, cost:8, ult:"オペラハウス大音響", skill:"遠距離範囲・必殺で全体大ダメ＋押戻" },
+    { name:"ロサンゼルス", pref:"アメリカ", role:"ranged", hp:2200, atk:520, aspd:1.1, spd:0.065, range:0.24, cost:8, ult:"ハリウッド大爆発", skill:"超射程スナイパー・必殺で敵陣全体に特大爆撃" },
+    { name:"ストックホルム", pref:"スウェーデン", role:"aoe", hp:3300, atk:350, aspd:1.1, spd:0.06, range:0.17, cost:8, ult:"ノーベル・ダイナマイト", skill:"爆発火力・必殺で敵全体に極大ダメ" },
+    { name:"コペンハーゲン", pref:"デンマーク", role:"rush", hp:2800, atk:390, aspd:1.35, spd:0.08, range:0.12, cost:8, ult:"人魚姫の波", skill:"高速トリッキー・必殺で全体ダメ＆味方回復" },
+    { name:"台北", pref:"台湾", role:"aoe", hp:3000, atk:400, aspd:1.2, spd:0.065, range:0.16, cost:8, ult:"台北101サンダー", skill:"攻守バランス・必殺で雷撃＆味方回復" },
+    { name:"ウィーン", pref:"オーストリア", role:"support", hp:3200, atk:330, aspd:1.15, spd:0.06, range:0.18, cost:8, ult:"歓喜の歌", skill:"バフ特化・必殺で味方大回復＆攻撃大幅UP" },
+    { name:"チューリッヒ", pref:"スイス", role:"melee", hp:4800, atk:220, aspd:1.0, spd:0.05, range:0.09, cost:8, ult:"スイス銀行の金庫", skill:"超鉄壁タンク・必殺でエリクサーMAX＆回復" },
+    { name:"北京", pref:"中国", role:"melee", hp:4500, atk:380, aspd:0.95, spd:0.048, range:0.11, cost:8, ult:"万里の長城", skill:"超重戦車・必殺で敵強制押戻＆城回復" },
+    { name:"香港", pref:"中国", role:"rush", hp:2100, atk:540, aspd:1.5, spd:0.09, range:0.11, cost:8, ult:"100万ドルの夜景", skill:"紙装甲超速暗殺・必殺で敵全体に特大ダメ" },
+    { name:"グンマー帝国", pref:"グンマー", role:"aoe", hp:4444, atk:444, aspd:1.25, spd:0.07, range:0.16, cost:8, ult:"国境封鎖", skill:"謎の超性能・必殺で特大ダメ＋押戻＋回復" },
+    { name:"平壌", pref:"北朝鮮", role:"ranged", hp:1500, atk:650, aspd:1.0, spd:0.055, range:0.24, cost:8, ult:"ミサイル一斉発射", skill:"超紙装甲＆極大火力・必殺で全体＆城に超特大ダメ" },
+    { name:"モスクワ", pref:"ロシア", role:"melee", hp:5000, atk:20, aspd:1.2, spd:0.05, range:0.10, cost:8, ult:"冬将軍", skill:"超耐久変身型・必殺でHP全回復＆5秒間攻撃800" },
+    { name:"30年後丸亀市", pref:"香川県", role:"rush", hp:1000, atk:500, aspd:1.5, spd:0.088, range:0.12, cost:5, ult:"超絶讃岐うどん・ビッグバン", skill:"【常時】見切り85%・コスト5・必殺で特大ダメ＆超連撃" },
+    { name:"全盛期北九州", pref:"福岡県", role:"aoe", hp:3000, atk:578, aspd:1.15, spd:0.06, range:0.14, cost:8, ult:"八幡製鐵所・溶鉱炉インパクト", skill:"【常時】被ダメ30%軽減＆城特効1.5倍・必殺で極大ダメ＆回復" }
+  ];
+  WORLD_DATA.forEach((w, idx) => {
+    const id = "W" + String(idx + 1).padStart(2, "0");
+    const obj = {
+      id, name: w.name, pref: w.pref, region: "世界", cat: "world",
+      pop: 999.9, den: 15000, role: w.role, fx: "seirei",
+      skill: "【世界都市】" + w.skill, weak: "", ultName: w.ult,
+      baseHp: w.hp, baseAtk: w.atk, aspd: w.aspd, spd: w.spd, range: w.range, cost: w.cost,
+      hash: strHash("世界" + w.name)
+    };
+    CITIES.push(obj);
+    CITY_BY_ID[id] = obj;
+    CITY_BY_NAME[w.name] = obj;
+  });
+
 })();
 
 /* =========================================================================
@@ -933,6 +974,7 @@ const WA_PALETTES = [
 ];
 function getEmblemColors(city) {
   if (city.cat === "seirei") return ["#1c1917", "#f5c84c", "#ef4444"];
+  if (city.cat === "world") return ["#0f172a", "#38bdf8", "#facc15"];
   if (city.cat === "ward") return ["#2e1065", "#c084fc", "#fef08a"];
   return WA_PALETTES[city.hash % WA_PALETTES.length];
 }

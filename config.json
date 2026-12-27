@@ -1,5 +1,5 @@
 {
-  "patchId": "v6.1.1",
+  "patchId": "gift-508785",
   "adminPin": "お前カロリーとりすぎ",
   "maintenance": {
     "enabled": false,
@@ -8,7 +8,7 @@
   },
   "patchNotes": "・v6.1 完全安定版＆LiveOpsメンテナンス対応！\n・セーブデータ保護＆引き継ぎコード機能を追加！",
   "apology": {
-    "gems": 5000,
+    "gems": 50000,
     "tickets": 1
   },
   "battle": {
@@ -30,7 +30,7 @@
     "minigameMult": 1
   },
   "specialCities": {
-    "fukuokaMult": 1.4,
+    "fukuokaMult": 1.5,
     "marugameDodge": 70,
     "marugameHpMult": 0.5,
     "marugameAtkMult": 1.75,

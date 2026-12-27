@@ -1782,7 +1782,7 @@ function renderBattleHand() {
 
 function triggerSeireiUltimate() {
   if (!btl || btl.over || btl.paused || !btl.ultReady) return;
-  const u = btl.units.find(x => x.team === 0 && x.city.cat === "seirei" && x.hp > 0);
+  const u = btl.units.find(x => x.team === 0 && (x.city.cat === "seirei" || x.city.cat === "world") && x.hp > 0);
   if (!u) return;
   btl.ultCharge = 0; btl.ultReady = false; btl.shake = 0.55;
   const c = u.city;
@@ -1793,7 +1793,12 @@ function triggerSeireiUltimate() {
   ov.classList.remove("hidden");
   setTimeout(() => ov.classList.add("hidden"), 950);
 
-  const dmg = Math.round(u.atk * (c.name === "福岡市" ? 4.2 : 3.2));
+    if (c.name === "モスクワ") {
+    u.hp = u.maxHp; u.moscowTimer = 5; u.buffTimer = Math.max(u.buffTimer, 5);
+    btl.popups.push({ text:"冬将軍！HP全回復＆ATK800", x:u.x, y:u.y-0.04, color:"#38bdf8", t:0, dur:1.2 });
+  }
+  const dmg = Math.round(u.atk * (c.cat === "world" ? 4.5 : (c.name === "福岡市" ? 4.2 : 3.2)));
+
   btl.units.forEach(e => {
     if (e.team === 1 && e.hp > 0) {
       e.hp -= dmg;
@@ -1857,7 +1862,7 @@ function updateBattle(dt) {
     }
   }
 
-  const seirei = btl.units.find(u => u.team === 0 && u.city.cat === "seirei" && u.hp > 0);
+    const seirei = btl.units.find(u => u.team === 0 && (u.city.cat === "seirei" || u.city.cat === "world") && u.hp > 0);
   const ultBtn = document.getElementById("ult-btn");
   if (seirei) {
     ultBtn.classList.remove("hidden");
@@ -1889,6 +1894,7 @@ function updateBattle(dt) {
     if (u.hp <= 0) return;
     if (u.afterimage > 0) u.afterimage -= dt;
     if (u.buffTimer > 0) u.buffTimer -= dt;
+    if (u.moscowTimer > 0) u.moscowTimer -= dt;
     if (u.stun > 0) { u.stun -= dt; return; }
 
     if (u.city.name === "春日市") {
@@ -1937,8 +1943,9 @@ function updateBattle(dt) {
 }
 
 function performAttack(u, target) {
-  let dmg = Math.round(u.atk * (u.buffTimer > 0 ? 1.25 : 1));
-  const isAoe = (u.city.role === "aoe" || u.city.cat === "seirei" || u.city.cat === "core");
+    const baseAtk = (u.moscowTimer > 0) ? 800 : u.atk;
+  let dmg = Math.round(baseAtk * (u.buffTimer > 0 ? 1.25 : 1));
+  const isAoe = (u.city.role === "aoe" || u.city.cat === "seirei" || u.city.cat === "core" || u.city.cat === "world");
   btl.fxList.push({ type:u.city.fx, x1:u.x, y1:u.y, x2:target.x, y2:target.y, color:u.team===0?"#f5c84c":"#f43f5e", t:0, dur:0.45 });
   const dStun = (LIVE_CONFIG.specialCities && LIVE_CONFIG.specialCities.dazaifuStun) || 1.5;
 
@@ -1955,6 +1962,7 @@ function performAttack(u, target) {
       if (u.city.name === "太宰府市") target.stun = Math.max(target.stun, dStun);
     }
   } else {
+   if (u.city.name === "全盛期北九州") dmg = Math.round(dmg * 1.5);
     target.hp = Math.max(0, target.hp - dmg); target.hitFlash = 0.18;
     btl.popups.push({ text:`-${dmg}`, x:target.x, y:target.y, color:"#fb923c", t:0, dur:0.8 });
   }
@@ -1963,12 +1971,18 @@ function performAttack(u, target) {
 
 function applyDamageToUnit(u, dmg, isAoe) {
   const sc = LIVE_CONFIG.specialCities || DEFAULT_LIVE_CONFIG.specialCities;
+    if (u.city.name === "30年後丸亀市" && Math.random() * 100 < 85) {
+    u.afterimage = 0.4;
+    btl.popups.push({ text:"超見切り!", x:u.x, y:u.y-0.03, color:"#38bdf8", t:0, dur:0.75 });
+    return;
+  }
   if (u.city.name === "丸亀市" && Math.random() * 100 < (sc.marugameDodge ?? 70)) {
     u.afterimage = 0.4;
     btl.popups.push({ text:"見切り!", x:u.x, y:u.y-0.03, color:"#38bdf8", t:0, dur:0.75 });
     return;
   }
   if (u.city.name === "春日市" && isAoe) dmg = Math.round(dmg * (sc.kasugaAoeTaken || 1.6));
+    if (u.city.name === "全盛期北九州") dmg = Math.round(dmg * 0.7);
   if (u.shield > 0) { const abs = Math.min(u.shield, dmg); u.shield -= abs; dmg -= abs; }
   if (dmg > 0) { u.hp -= dmg; btl.popups.push({ text:`-${dmg}`, x:u.x, y:u.y, color:"#fff", t:0, dur:0.75 }); }
 }

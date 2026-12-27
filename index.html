@@ -1116,7 +1116,7 @@ function closeModal() {
   bg.dataset.locked = "0";
 }
 function catLabel(cat) {
-  return cat==="seirei"?"政令市":cat==="ward"?"東京23区":cat==="core"?"中核市":cat==="special"?"特例市":"一般市";
+  return cat==="world"?"世界都市":cat==="seirei"?"政令市":cat==="ward"?"東京23区":cat==="core"?"中核市":cat==="special"?"特例市":"一般市";
 }
 function catBadge(cat) { return `<span class="badge b-${cat}">${catLabel(cat)}</span>`; }
 

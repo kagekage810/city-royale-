@@ -1294,7 +1294,7 @@ function renderDex() {
    ========================================================================= */
 let currentGacha = "normal";
 function renderGachaStage() {
-  ["normal","yaminabe","ward","ticket"].forEach(t => {
+    ["normal","yaminabe","ward","ticket","world"].forEach(t => {
     const el = document.getElementById("gtab-" + t);
     if (el) el.className = "btn btn-sm " + (t === currentGacha ? "btn-gold" : "");
   });
@@ -1320,7 +1320,15 @@ function renderGachaStage() {
     st.innerHTML = `<h3 style="color:#c084fc; font-size:17px;">🗼 東京23区確定ガチャ</h3>
       <p style="font-size:12px; color:var(--text-sub); margin:8px 0 12px;">常時パッシブ枠にセットできる <strong>東京23特別区が100%確定</strong>！</p>
       <button type="button" class="btn btn-purple" data-action="gacha-pull" data-id="ward:1">1回引く (${g.wardCost.toLocaleString()}💎)</button>`;
+    } else if (currentGacha === "world") {
+    st.innerHTML = `<h3 style="color:#38bdf8; font-size:17px;">🌍 世界都市ガチャ</h3>
+      <p style="font-size:12px; color:var(--text-sub); margin:8px 0 12px;">世界都市 <strong>1%</strong> ／ ハズレ枠：中核市 <strong>99%</strong></p>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn btn-cyan" data-action="gacha-pull" data-id="world:1">1回引く (10,000💎)</button>
+        <button type="button" class="btn btn-gold" data-action="gacha-pull" data-id="world:10">10連 (80,000💎)</button>
+      </div>`;
   } else {
+
     st.innerHTML = `<h3 style="color:#fde047; font-size:17px;">🎫 レアチケットガチャ</h3>
       <p style="font-size:12px; color:var(--text-sub); margin:8px 0 12px;">政令指定都市 44% ／ 東京23区 44% ／ 丸亀市 6% ／ 春日市 6%</p>
       <button type="button" class="btn btn-gold" data-action="gacha-pull" data-id="ticket:1">🎫 チケット1枚で引く (所持: ${state.tickets})</button>`;
@@ -1331,7 +1339,9 @@ function rollOne(type) {
   const g = LIVE_CONFIG.gacha || DEFAULT_LIVE_CONFIG.gacha;
   const r = Math.random() * 100;
   let pool = [];
-  if (type === "normal") {
+    if (type === "world") {
+    pool = r < 1 ? CITIES.filter(c => c.cat === "world") : CITIES.filter(c => c.cat === "core");
+  } else if (type === "normal") {
     if (r < g.seireiRate) pool = CITIES.filter(c => c.cat === "seirei");
     else if (r < g.seireiRate + 0.05) pool = CITIES.filter(c => c.cat === "ward");
     else if (r < g.seireiRate + 0.05 + g.coreRate) pool = CITIES.filter(c => c.cat === "core");
@@ -1356,7 +1366,8 @@ function pullGacha(type, count) {
     if (state.tickets < 1) { showToast("レアガチャチケットが足りません"); return; }
     state.tickets -= 1;
   } else {
-    const cost = type === "normal" ? (count === 10 ? Math.round(g.normalCost * 9) : g.normalCost * count)
+      const cost = type === "world" ? (count === 10 ? 80000 : 10000 * count)
+      : type === "normal" ? (count === 10 ? Math.round(g.normalCost * 9) : g.normalCost * count)
       : type === "yaminabe" ? (count === 10 ? Math.round(g.yaminabeCost * 9) : g.yaminabeCost * count)
       : g.wardCost * count;
     if (state.gems < cost) { showToast("ジェムが足りません！クイズやミニゲームで稼ごう"); return; }

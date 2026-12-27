@@ -2121,7 +2121,7 @@ function drawTower25D(ctx, t, w, h) {
     ctx.fillRect(-bw*0.42, -bh, bw*0.84, bh); ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1.4; ctx.strokeRect(-bw*0.42, -bh, bw*0.84, bh);
   }
   const barW = (t.main ? 64 : 48) * s;
-  ctx.fillStyle =function "rgba(0,0,0,0.75)"; ctx.fillRect(-barW/2, -bh-14*s, barW, 7*s);
+  ctx.fillStyle ="rgba(0,0,0,0.75)"; ctx.fillRect(-barW/2, -bh-14*s, barW, 7*s);
   ctx.fillStyle = isP ? "#22c55e" : "#ef4444"; ctx.fillRect(-barW/2+1, -bh-13*s, (barW-2)*Math.max(0,t.hp/t.maxHp), 5*s);
   ctx.font = `900 ${Math.max(9,Math.round(10*s))}px sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "#fff";
   ctx.fillText(Math.ceil(t.hp).toLocaleString(), 0, -bh-17*s);

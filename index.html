@@ -2321,6 +2321,7 @@ function openSettingsModal(tab = "general") {
     <div style="display:flex; flex-direction:column; gap:6px;">
       <button type="button" class="btn btn-gold" data-action="admin-apply">🚀 この端末に即時反映（セーブ維持）</button>
       <button type="button" class="btn btn-cyan" data-action="admin-dl-json">📥 config.json ダウンロード（GitHub用）</button>
+      <button type="button" class="btn btn-purple" data-action="admin-gift-all">🎁 全員に配布する（ID自動更新＆JSON保存）</button>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
         <button type="button" class="btn btn-sm btn-red" data-action="admin-reset-cfg">↩️ 初期仕様に戻す</button>
         <button type="button" class="btn btn-sm" data-action="close-modal">閉じる</button>
@@ -2498,6 +2499,15 @@ function handleAction(action, id, target, el) {
     case "admin-unlock": if ((document.getElementById("admin-pin-input")?.value||"").trim() === LIVE_CONFIG.adminPin) { adminUnlocked = true; openSettingsModal("admin"); } else showToast("PINが違います（初期PIN: 8150）"); break;
     case "admin-apply": LIVE_CONFIG = readAdminConfig(); SafeStorage.setItem(LIVEOPS_KEY, JSON.stringify(LIVE_CONFIG)); closeModal(); applyLiveConfigUI(); showToast("仕様を即時反映しました！（セーブ維持）"); break;
     case "admin-dl-json": downloadFile("config.json", JSON.stringify(readAdminConfig(), null, 2)); showToast("config.json をダウンロードしました！"); break;
+          case "admin-gift-all": {
+      const cfg = readAdminConfig();
+      cfg.patchId = "gift-" + Date.now().toString().slice(-6);
+      LIVE_CONFIG = cfg; SafeStorage.setItem(LIVEOPS_KEY, JSON.stringify(cfg));
+      downloadFile("config.json", JSON.stringify(cfg, null, 2));
+      showToast(`配布用config.jsonを作成！(ID: ${cfg.patchId})`);
+      break;
+    }
+
     case "admin-reset-cfg": SafeStorage.removeItem(LIVEOPS_KEY); LIVE_CONFIG = deepClone(DEFAULT_LIVE_CONFIG); adminBypass = false; closeModal(); applyLiveConfigUI(); showToast("初期仕様に戻しました"); break;
     case "confirm-reset": openModal(`<h3 style="color:#f87171; margin-bottom:10px;">⚠️ データリセット</h3><p style="font-size:12px; margin-bottom:12px;">本当にすべてのデータを初期化しますか？</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button type="button" class="btn" data-action="close-modal">キャンセル</button><button type="button" class="btn btn-red" data-action="do-reset">初期化する</button></div>`); break;
     case "do-reset": SafeStorage.removeItem(SAVE_KEY); state = { schemaVersion:6, region:"", gems:200, tickets:1, lastLogin:"", owned:{}, deck:[], wardId:"", clearedMax:0, playerName:"名無しの司令官", pvpWins:0, pvpGames:0, pvpRewardDate:"", pvpRewardCount:0, claimedPatches:[] }; closeModal(); renderAll(); showRegionSelectModal(); break;

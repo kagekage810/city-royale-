@@ -2521,7 +2521,7 @@ function handleAction(action, id, target, el) {
       showToast(`${id}の一般市9体＆レアチケット1枚を獲得！`);
       break;
     }
-    case "start-battle": startBattle(String(id).startsWith("metro-") ? id : Number(id)); break;
+          case "start-battle": startBattle(String(id).startsWith("metro-") || String(id).startsWith("tower-") ? id : Number(id)); break;
     case "auto-deck": {
       const owned = Object.keys(state.owned).map(x => CITY_BY_ID[x]).filter(Boolean);
       const wards = owned.filter(c => c.cat === "ward");

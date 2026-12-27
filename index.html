@@ -2357,7 +2357,7 @@ function handleAction(action, id, target, el) {
       const d = []; let s = 0, co = 0;
       for (const u of units) {
         if (d.length >= 8) break;
-        if (u.cat === "seirei") { if (s >= 1) continue; s++; }
+        if (u.cat === "seirei" || u.cat === "world") { if (s >= 1) continue; s++; }
         if (u.cat === "core") { if (co >= 2) continue; co++; }
         d.push(u.id);
       }
@@ -2372,7 +2372,7 @@ function handleAction(action, id, target, el) {
       if (state.deck.includes(id)) state.deck = state.deck.filter(x => x !== id);
       else {
         if (state.deck.length >= 8) { showToast("デッキは最大8枚までです"); break; }
-        if (c.cat === "seirei" && state.deck.some(x => CITY_BY_ID[x].cat === "seirei")) { showToast("政令市は1枚までです"); break; }
+        if ((c.cat === "seirei" || c.cat === "world") && state.deck.some(x => CITY_BY_ID[x].cat === "seirei" || CITY_BY_ID[x].cat === "world")) { showToast("政令市・世界都市は合わせて1枚までです"); break; }
         if (c.cat === "core" && state.deck.filter(x => CITY_BY_ID[x].cat === "core").length >= 2) { showToast("中核市は2枚までです"); break; }
         state.deck.push(id);
       }

@@ -2324,6 +2324,11 @@ function openSettingsModal(tab = "general") {
       <button type="button" class="btn btn-gold" data-action="admin-apply">🚀 この端末に即時反映（セーブ維持）</button>
       <button type="button" class="btn btn-cyan" data-action="admin-dl-json">📥 config.json ダウンロード（GitHub用）</button>
       <button type="button" class="btn btn-purple" data-action="admin-gift-all">🎁 全員に配布する（ID自動更新＆JSON保存）</button>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <button type="button" class="btn btn-sm btn-gold" data-action="admin-self-gems">💎 自分に100万＆チケ100</button>
+          <button type="button" class="btn btn-sm btn-green" data-action="admin-unlock-all">🌍 全都市を解放(テスト)</button>
+        </div>
+
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
         <button type="button" class="btn btn-sm btn-red" data-action="admin-reset-cfg">↩️ 初期仕様に戻す</button>
         <button type="button" class="btn btn-sm" data-action="close-modal">閉じる</button>
@@ -2511,6 +2516,19 @@ function handleAction(action, id, target, el) {
     }
 
     case "admin-reset-cfg": SafeStorage.removeItem(LIVEOPS_KEY); LIVE_CONFIG = deepClone(DEFAULT_LIVE_CONFIG); adminBypass = false; closeModal(); applyLiveConfigUI(); showToast("初期仕様に戻しました"); break;
+          case "admin-self-gems": {
+      state.gems += 1000000; state.tickets += 100;
+      saveGame(); renderAll();
+      showToast("運営権限：自分に100万ジェム＆チケ100枚を付与！");
+      break;
+    }
+    case "admin-unlock-all": {
+      CITIES.forEach(c => { if (!state.owned[c.id]) state.owned[c.id] = 1; });
+      saveGame(); renderAll();
+      showToast("運営権限：全都市を解放しました！");
+      break;
+    }
+
     case "confirm-reset": openModal(`<h3 style="color:#f87171; margin-bottom:10px;">⚠️ データリセット</h3><p style="font-size:12px; margin-bottom:12px;">本当にすべてのデータを初期化しますか？</p><div style="display:flex; gap:8px; justify-content:flex-end;"><button type="button" class="btn" data-action="close-modal">キャンセル</button><button type="button" class="btn btn-red" data-action="do-reset">初期化する</button></div>`); break;
     case "do-reset": SafeStorage.removeItem(SAVE_KEY); state = { schemaVersion:6, region:"", gems:200, tickets:1, lastLogin:"", owned:{}, deck:[], wardId:"", clearedMax:0, playerName:"名無しの司令官", pvpWins:0, pvpGames:0, pvpRewardDate:"", pvpRewardCount:0, claimedPatches:[] }; closeModal(); renderAll(); showRegionSelectModal(); break;
   }

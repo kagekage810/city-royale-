@@ -1970,7 +1970,7 @@ document.getElementById("battle-canvas").addEventListener("pointerdown", (e) => 
   deploySelectedUnit(pos.x, pos.y);
 });
 
-function spawnUnit(city, team, x, y) {
+function spawnUnit(city, team, x, y, isSummon) {
   const base = getCityStats(city);
   const scaleHp = (team === 0 || btl.isDeckCode || btl.isOnline) ? 1 : btl.chap.hpScale;
   const scaleAtk = (team === 0 || btl.isDeckCode || btl.isOnline) ? 1 : btl.chap.atkScale;
@@ -1978,15 +1978,35 @@ function spawnUnit(city, team, x, y) {
   let hp = Math.round(base.hp * scaleHp * (e.hpMult || 1));
   let atk = Math.round(base.atk * scaleAtk * (e.atkMult || 1));
   let spd = city.spd * (e.spdMult || 1);
-  if (city.name === "太宰府市") spd *= ((LIVE_CONFIG.specialCities && LIVE_CONFIG.specialCities.dazaifuSpdMult) || 1);
+  let aspd = city.aspd * (e.aspdMult || 1);
+  let range = city.range;
+  if (city.name === "名古屋市") { hp = Math.round(hp * 1.25); atk = Math.round(atk * 1.2); }
+  if (city.name === "ドバイ") { hp = Math.round(hp * 1.35); atk = Math.round(atk * 1.3); }
+  if (["さいたま市","マドリード","ソウル"].includes(city.name)) spd *= 1.45;
+  if (["川崎市","ソウル"].includes(city.name)) aspd *= 1.4;
+  if (["千葉市","ロンドン","相模原市","シンガポール"].includes(city.name)) range += 0.08;
+  if (city.name === "平壌") { range = 0.34; aspd = Math.min(aspd, 0.55); }
+  if (city.name === "太宰府市") { spd *= ((LIVE_CONFIG.specialCities && LIVE_CONFIG.specialCities.dazaifuSpdMult) || 1); aspd = Math.min(aspd, 0.45); }
+  if (isSummon) { hp = Math.round(hp * 0.48); atk = Math.round(atk * 0.55); }
+  let shield = city.name === "芦屋市" ? Math.round(hp * 0.45) : (city.name === "堺市" ? Math.round(hp * 0.5) : (city.name === "ベルリン" ? Math.round(hp * 0.8) : 0));
   btl.units.push({
-    city, team, x, y, hp, maxHp: hp, atk, spd, aspd: city.aspd * (e.aspdMult || 1),
-    range: city.range, cd: 0.2, stun: 0, buffTimer: 0,
-    shield: city.name === "芦屋市" ? Math.round(hp * 0.45) : 0, afterimage: 0
+    city, team, x, y, hp, maxHp: hp, atk, spd, aspd, range, cd: 0.2, stun: 0, buffTimer: 0,
+    slowTimer: 0, weakenTimer: 0, sealTimer: 0, shield, afterimage: 0,
+    survived: false, revived: false, welfareSurvive: false, auraCd: 0.5, hitCount: 0, isSummon: !!isSummon
   });
-  if (team === 0 && city.name === "出雲市") btl.pElixir = Math.min(10, btl.pElixir + 1);
+  if (team === 0 && city.name === "出雲市" && !isSummon) btl.pElixir = Math.min(10, btl.pElixir + 1);
   btl.fxList.push({ type:"spawn", x1:x, y1:y, x2:x, y2:y, color:team===0?"#38bdf8":"#f43f5e", t:0, dur:0.35 });
+  if (!isSummon && btl.units.length < 48) {
+    const tr = city.traits || [];
+    const extra = (city.name === "高松市" || city.name === "岡山市") ? 2 : (tr.includes("衛星都市") ? 1 : 0);
+    for (let k = 0; k < extra; k++) {
+      const ox = Math.max(0.08, Math.min(0.92, x + (k === 0 ? -0.055 : 0.055)));
+      spawnUnit(city, team, ox, Math.max(0.12, Math.min(0.88, y + 0.02)), true);
+    }
+  }
 }
+function spawnUnit(city, team, x, y, isSummon) {
+
 
 function renderBattleHand() {
   if (!btl) return;
@@ -2136,23 +2156,43 @@ function updateBattle(dt) {
       }
     }
 
+        const uTr = (u.sealTimer > 0) ? [] : (u.city.traits || []);
     let target = null, minD = 99;
-    btl.units.forEach(e => { if (e.team !== u.team && e.hp > 0) { const d = Math.hypot(e.x-u.x, e.y-u.y); if (d < 0.28 && d < minD) { minD = d; target = e; } } });
-    if (!target) btl.towers.forEach(t => { if (t.team !== u.team && t.hp > 0) { const d = Math.hypot(t.x-u.x, t.y-u.y); if (d < minD) { minD = d; target = t; } } });
+    if (!uTr.includes("バイパス開通")) {
+      const scanR = uTr.includes("飛び地") ? Math.max(0.36, u.range + 0.14) : 0.28;
+      let pickScore = uTr.includes("飛び地") ? -1 : 99;
+      btl.units.forEach(e => {
+        if (e.team !== u.team && e.hp > 0) {
+          const d = Math.hypot(e.x - u.x, e.y - u.y);
+          if (d < scanR) {
+            if (uTr.includes("飛び地")) { if (d > pickScore) { pickScore = d; target = e; } }
+            else if (d < pickScore) { pickScore = d; target = e; }
+          }
+        }
+      });
+    }
+    if (!target) btl.towers.forEach(t => { if (t.team !== u.team && t.hp > 0) { const d = Math.hypot(t.x - u.x, t.y - u.y); if (d < minD) { minD = d; target = t; } } });
 
     if (target) {
       const dist = Math.hypot(target.x - u.x, target.y - u.y);
-      if (dist <= u.range + (target.r || 0.02)) {
-        u.cd -= dt * (u.buffTimer > 0 ? 1.25 : 1);
-        if (u.cd <= 0) { performAttack(u, target); u.cd = 1 / Math.max(0.3, u.aspd); }
+      const effRange = u.range + (uTr.includes("飛び地") ? 0.05 : 0) + (target.r || 0.02);
+      const teamAspd = btl.units.some(a => a.team === u.team && a.hp > 0 && a.city.name === "台北") ? 1.3 : 1;
+      const winterM = (!uTr.includes("陸の孤島") && btl.units.some(e => e.team !== u.team && e.hp > 0 && e.city.name === "モスクワ")) ? 0.75 : 1;
+      const slowM = (u.slowTimer > 0 && !uTr.includes("陸の孤島")) ? 0.55 : 1;
+      if (dist <= effRange) {
+        u.cd -= dt * (u.buffTimer > 0 ? 1.25 : 1) * teamAspd * winterM * slowM;
+        if (u.cd <= 0) { performAttack(u, target); u.cd = 1 / Math.max(0.25, u.aspd); }
       } else {
         let tx = target.x, ty = target.y;
         if ((u.y > 0.53 && ty < 0.47) || (u.y < 0.47 && ty > 0.53)) { tx = u.x < 0.5 ? 0.24 : 0.76; ty = 0.50; }
-        const ang = Math.atan2(ty - u.y, tx - u.x), step = u.spd * dt * (u.buffTimer > 0 ? 1.2 : 1);
+        const ang = Math.atan2(ty - u.y, tx - u.x);
+        const step = u.spd * dt * (u.buffTimer > 0 ? 1.2 : 1) * winterM * slowM;
         u.x += Math.cos(ang) * step; u.y += Math.sin(ang) * step;
       }
     }
   });
+  tickSpecialSystems(dt);
+
 
   btl.units = btl.units.filter(u => u.hp > 0);
   btl.fxList.forEach(f => f.t += dt); btl.fxList = btl.fxList.filter(f => f.t < f.dur);
@@ -2161,56 +2201,181 @@ function updateBattle(dt) {
   if (btl.towers[5].hp <= 0) endBattle(true);
   else if (btl.towers[2].hp <= 0) endBattle(false);
   else if (btl.time <= 0) {
-    const pSum = btl.towers.slice(0,3).reduce((s,t)=>s+Math.max(0,t.hp),0);
-    const eSum = btl.towers.slice(3,6).reduce((s,t)=>s+Math.max(0,t.hp),0);
-    endBattle(pSum >= eSum);
-  }
+    function hasTrait(u, name) { return !!(u && u.sealTimer <= 0 && (u.city.traits || []).includes(name)); }
+function matchesEff(city, label) {
+  return label === "全都市" || (label === "日本" && city.cat !== "world") ||
+    (label === "世界都市" && city.cat === "world") || (label === "政令市" && city.cat === "seirei") || city.region === label;
+}
+function tickSpecialSystems(dt) {
+  if (!btl.hazards) btl.hazards = [];
+  btl.units.forEach(u => {
+    if (u.hp <= 0) return;
+    if (u.slowTimer > 0) u.slowTimer = Math.max(0, u.slowTimer - dt);
+    if (u.weakenTimer > 0) u.weakenTimer = Math.max(0, u.weakenTimer - dt);
+    if (u.sealTimer > 0) u.sealTimer = Math.max(0, u.sealTimer - dt);
+    if (u.city.name === "チューリッヒ") {
+      if (u.team === 0) btl.pElixir = Math.min(10, btl.pElixir + 0.45 * dt);
+      else btl.eElixir = Math.min(10, btl.eElixir + 0.45 * dt);
+    }
+    if (u.team === 0 && u.city.name === "ストックホルム") btl.ultCharge = Math.min(100, btl.ultCharge + 2.5 * dt);
+    u.auraCd = (u.auraCd || 0) - dt;
+    if (u.auraCd <= 0) {
+      u.auraCd = 1.0;
+      if (u.city.name === "新潟市") btl.towers.forEach(t => { if (t.team === u.team && t.hp > 0) t.hp = Math.min(t.maxHp, t.hp + 120); });
+      if (u.city.name === "仙台市") btl.units.forEach(a => { if (a.team === u.team && a.hp > 0 && Math.hypot(a.x - u.x, a.y - u.y) < 0.22) { a.slowTimer = 0; a.weakenTimer = 0; a.sealTimer = 0; a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * 0.06)); } });
+      if (u.city.name === "メルボルン") btl.units.forEach(a => { if (a.team === u.team && a.hp > 0) a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * 0.03)); });
+      if (u.city.name === "コペンハーゲン") btl.units.forEach(a => { if (a.team === u.team && a.hp > 0 && !a.survived && Math.hypot(a.x - u.x, a.y - u.y) < 0.22) a.welfareSurvive = true; });
+    }
+  });
+  btl.hazards.forEach(h => {
+    h.dur -= dt; h.tick -= dt;
+    if (h.tick <= 0) {
+      h.tick = 0.55;
+      btl.fxList.push({ type:"normal", x1:h.x, y1:h.y, x2:h.x, y2:h.y, color:"#f97316", t:0, dur:0.35 });
+      btl.units.forEach(e => { if (e.team !== h.team && e.hp > 0 && Math.hypot(e.x - h.x, e.y - h.y) < 0.11) applyDamageToUnit(e, h.dmg, true, null); });
+    }
+  });
+  btl.hazards = btl.hazards.filter(h => h.dur > 0);
 }
 
 function performAttack(u, target) {
-    const baseAtk = (u.moscowTimer > 0) ? 800 : u.atk;
-  let dmg = Math.round(baseAtk * (u.buffTimer > 0 ? 1.25 : 1));
-  const isAoe = (u.city.role === "aoe" || u.city.cat === "seirei" || u.city.cat === "core" || u.city.cat === "world");
+  u.hitCount = (u.hitCount || 0) + 1;
+  if (u.city.name === "浜松市") u.aspd = Math.min(3.0, u.aspd * 1.12);
+  const baseAtk = (u.moscowTimer > 0) ? 800 : u.atk;
+  let dmg = baseAtk * (u.buffTimer > 0 ? 1.25 : 1) * (u.weakenTimer > 0 ? 0.55 : 1);
+  if (hasTrait(u, "町おこし") && u.hp <= u.maxHp * 0.5) dmg *= 2.0;
+  if (btl.units.some(a => a.team === u.team && a.hp > 0 && a.city.name === "福岡市")) dmg *= 1.15;
+  if (u.city.name === "ニューヨーク") dmg *= (1 + (u.team === 0 ? btl.pElixir : btl.eElixir) * 0.08);
+  const procMult = btl.units.some(a => a.team === u.team && a.hp > 0 && a.city.name === "ストックホルム") ? 1.4 : 1;
+  if (hasTrait(u, "地価高騰") && Math.random() < (["ニューヨーク","上海","香港","ドバイ"].includes(u.city.name) ? 0.32 : 0.22) * procMult) {
+    dmg *= 2.5; btl.popups.push({ text:"地価高騰!", x:u.x, y:u.y - 0.04, color:"#fde047", t:0, dur:0.7 });
+  }
+  dmg = Math.round(dmg);
+  const isAoe = !u.city.singleTarget && (u.city.role === "aoe" || u.city.cat === "seirei" || u.city.cat === "core" || u.city.cat === "world");
+  const aoeR = ["ロサンゼルス","ロンドン","札幌市","パリ"].includes(u.city.name) ? 0.18 : 0.13;
   btl.fxList.push({ type:u.city.fx, x1:u.x, y1:u.y, x2:target.x, y2:target.y, color:u.team===0?"#f5c84c":"#f43f5e", t:0, dur:0.45 });
-  const dStun = (LIVE_CONFIG.specialCities && LIVE_CONFIG.specialCities.dazaifuStun) || 1.5;
 
-  if (target.city) {
-    if (isAoe) {
-      btl.units.forEach(e => {
-        if (e.team !== u.team && e.hp > 0 && Math.hypot(e.x-target.x, e.y-target.y) < 0.13) {
-          applyDamageToUnit(e, dmg, true);
-          if (u.city.name === "太宰府市") e.stun = Math.max(e.stun, dStun);
+  const hitUnit = (e, rawD, aoeFlag) => {
+    let d = rawD;
+    if (e.city.name !== "グンマー帝国") {
+      (u.city.effs || []).forEach(ef => {
+        if (matchesEff(e.city, ef.target)) {
+          if (ef.type === "商圏優位") d = Math.round(d * 1.2);
+          if (ef.type === "ストロー効果") d = Math.round(d * 5.0);
         }
       });
-    } else {
-      applyDamageToUnit(target, dmg, false);
-      if (u.city.name === "太宰府市") target.stun = Math.max(target.stun, dStun);
+    }
+    if (u.city.viceCap && e.city.cat !== "world") d = Math.round(d * 2.0);
+    if (u.city.name === "全盛期北九州") d = Math.round(d * 2.0);
+    const res = applyDamageToUnit(e, d, aoeFlag, u);
+    if (res === 0) return;
+    if (hasTrait(u, "人口流入")) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.06));
+    if (u.city.name === "太宰府市") { e.stun = Math.max(e.stun, 5.0); btl.popups.push({ text:"パンデミック5秒!", x:e.x, y:e.y - 0.04, color:"#c084fc", t:0, dur:0.9 }); }
+    if (u.city.name === "京都市") { e.sealTimer = Math.max(e.sealTimer, 4.0); btl.popups.push({ text:"景観条例!", x:e.x, y:e.y - 0.04, color:"#f472b6", t:0, dur:0.75 }); }
+    const immune = hasTrait(e, "陸の孤島");
+    if (u.city.name === "グンマー帝国" && !immune) {
+      const r = Math.floor(Math.random() * 4);
+      if (r === 0) e.stun = Math.max(e.stun, 1.8);
+      else if (r === 1) e.slowTimer = Math.max(e.slowTimer, 4.0);
+      else if (r === 2) e.weakenTimer = Math.max(e.weakenTimer, 4.0);
+      else e.y = Math.max(0.08, Math.min(0.92, e.y + (u.team === 0 ? -0.1 : 0.1)));
+    }
+    if (!immune && e.city.name !== "北九州市" && hasTrait(u, "ドーナツ化") && Math.random() < (["静岡市","パリ","神戸市"].includes(u.city.name) ? 0.45 : 0.25) * procMult) {
+      e.y = Math.max(0.08, Math.min(0.92, e.y + (u.team === 0 ? -0.09 : 0.09)));
+      btl.popups.push({ text:"ドーナツ化!", x:e.x, y:e.y - 0.03, color:"#38bdf8", t:0, dur:0.65 });
+    }
+    if (!immune && hasTrait(u, "渋滞発生") && Math.random() < (["札幌市","アムステルダム"].includes(u.city.name) ? 0.65 : 0.35) * procMult) e.slowTimer = Math.max(e.slowTimer, 3.5);
+    if (!immune && hasTrait(u, "交通麻痺") && Math.random() < (["札幌市","ロサンゼルス","ウィーン"].includes(u.city.name) ? 0.35 : 0.2) * procMult) {
+      e.stun = Math.max(e.stun, 1.4); btl.popups.push({ text:"交通麻痺!", x:e.x, y:e.y - 0.03, color:"#fbbf24", t:0, dur:0.65 });
+    }
+    if (hasTrait(u, "空洞化") && Math.random() < (["パリ","ウィーン","京都市","春日市"].includes(u.city.name) ? 0.5 : 0.35) * procMult) e.weakenTimer = Math.max(e.weakenTimer, 4.0);
+    if (res === 2) {
+      if (hasTrait(u, "ふるさと納税") || u.city.name === "大阪市") {
+        const gain = u.city.name === "大阪市" ? 1.2 : 0.6;
+        if (u.team === 0) btl.pElixir = Math.min(10, btl.pElixir + gain);
+        else btl.eElixir = Math.min(10, btl.eElixir + gain);
+      }
+      if (u.city.name === "香港") { u.atk = Math.round(u.atk * 1.15); u.aspd = Math.min(3.2, u.aspd * 1.1); btl.popups.push({ text:"夜景強化!", x:u.x, y:u.y - 0.04, color:"#fde047", t:0, dur:0.7 }); }
+    }
+  };
+
+  if (target.city) {
+    if (isAoe) btl.units.forEach(e => { if (e.team !== u.team && e.hp > 0 && Math.hypot(e.x - target.x, e.y - target.y) < aoeR) hitUnit(e, dmg, true); });
+    else hitUnit(target, dmg, false);
+    if (hasTrait(u, "スプロール")) {
+      const spR = ["相模原市","シンガポール"].includes(u.city.name) ? 0.28 : 0.17;
+      const blocked = btl.units.some(e => e.team !== u.team && e.hp > 0 && hasTrait(e, "緩衝地帯") && Math.hypot(e.x - target.x, e.y - target.y) < spR);
+      if (blocked) btl.popups.push({ text:"緩衝ブロック!", x:target.x, y:target.y - 0.04, color:"#4ade80", t:0, dur:0.65 });
+      else btl.units.forEach(e => { if (e.team !== u.team && e.hp > 0 && e !== target && Math.hypot(e.x - target.x, e.y - target.y) < spR) hitUnit(e, Math.round(dmg * 0.6), true); });
+    }
+    if (u.city.name === "上海") btl.units.forEach(e => { if (e.team !== u.team && e.hp > 0 && Math.hypot(e.x - target.x, e.y - target.y) < 0.16) hitUnit(e, Math.round(dmg * 0.35), true); });
+    if (hasTrait(u, "ヒートアイランド")) {
+      if (!btl.hazards) btl.hazards = [];
+      btl.hazards.push({ team: u.team, x: target.x, y: target.y, dmg: Math.max(15, Math.round(dmg * 0.22)), dur: 3.5, tick: 0.4 });
     }
   } else {
-   if (u.city.name === "全盛期北九州") dmg = Math.round(dmg * 1.5);
+    if (hasTrait(u, "首都機能移転")) dmg = Math.round(dmg * 3.0);
+    if (u.city.name === "全盛期北九州") dmg = Math.round(dmg * 2.0);
     target.hp = Math.max(0, target.hp - dmg); target.hitFlash = 0.18;
     btl.popups.push({ text:`-${dmg}`, x:target.x, y:target.y, color:"#fb923c", t:0, dur:0.8 });
   }
-  if (u.city.name === "太宰府市") btl.units.forEach(a => { if (a.team === u.team) a.buffTimer = Math.max(a.buffTimer, 4); });
+
+  if (u.city.name === "春日市") {
+    btl.units.forEach(a => { if (a.team === u.team && a.hp > 0 && Math.hypot(a.x - u.x, a.y - u.y) < 0.28) a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * 0.2)); });
+    btl.popups.push({ text:"歴史都市+20%", x:u.x, y:u.y - 0.04, color:"#4ade80", t:0, dur:0.75 });
+  }
+  if (u.city.name === "久留米市" || u.city.name === "シドニー") {
+    btl.units.forEach(a => { if (a.team === u.team && a.hp > 0 && Math.hypot(a.x - u.x, a.y - u.y) < 0.24) { a.buffTimer = Math.max(a.buffTimer, 4); a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * 0.06)); } });
+  }
+  if (u.city.name === "北京" && u.hitCount % 3 === 0 && !u.isSummon && btl.units.length < 48) {
+    spawnUnit(u.city, u.team, Math.max(0.1, Math.min(0.9, u.x + (Math.random() - 0.5) * 0.08)), u.y, true);
+  }
 }
 
-function applyDamageToUnit(u, dmg, isAoe) {
-  const sc = LIVE_CONFIG.specialCities || DEFAULT_LIVE_CONFIG.specialCities;
-    if (u.city.name === "30年後丸亀市" && Math.random() * 100 < 85) {
+function applyDamageToUnit(u, dmg, isAoe, attacker) {
+  const dodgeRate = u.city.customDodge || (hasTrait(u, "秘境") ? 20 : 0);
+  if (dodgeRate > 0 && Math.random() * 100 < dodgeRate) {
     u.afterimage = 0.4;
-    btl.popups.push({ text:"超見切り!", x:u.x, y:u.y-0.03, color:"#38bdf8", t:0, dur:0.75 });
-    return;
+    btl.popups.push({ text: u.city.customDodge ? `見切り${dodgeRate}%!` : "秘境回避!", x:u.x, y:u.y - 0.03, color:"#38bdf8", t:0, dur:0.75 });
+    return 0;
   }
-  if (u.city.name === "丸亀市" && Math.random() * 100 < (sc.marugameDodge ?? 70)) {
-    u.afterimage = 0.4;
-    btl.popups.push({ text:"見切り!", x:u.x, y:u.y-0.03, color:"#38bdf8", t:0, dur:0.75 });
-    return;
+  if (attacker && attacker.city) {
+    (u.city.effs || []).forEach(ef => {
+      if (matchesEff(attacker.city, ef.target)) {
+        if (ef.type === "防波堤" && attacker.city.name !== "全盛期北九州") dmg = Math.round(dmg / 3);
+        if (ef.type === "商圏優位") dmg = Math.round(dmg * 0.8);
+      }
+    });
   }
-  if (u.city.name === "春日市" && isAoe) dmg = Math.round(dmg * (sc.kasugaAoeTaken || 1.6));
-    if (u.city.name === "全盛期北九州") dmg = Math.round(dmg * 0.7);
+  if (u.city.name === "全盛期北九州") dmg = Math.round(dmg * 0.5);
+  if (u.city.name === "北九州市") dmg = Math.round(dmg * 0.7);
+  if (u.city.name === "神戸市") dmg = Math.round(dmg * 0.8);
+  if (btl.units.some(a => a.team === u.team && a.hp > 0 && (a.city.name === "福岡市" || a.city.name === "メルボルン"))) dmg = Math.round(dmg * 0.85);
   if (u.shield > 0) { const abs = Math.min(u.shield, dmg); u.shield -= abs; dmg -= abs; }
   if (dmg > 0) { u.hp -= dmg; btl.popups.push({ text:`-${dmg}`, x:u.x, y:u.y, color:"#fff", t:0, dur:0.75 }); }
+  if (u.hp <= 0) {
+    if (u.city.name === "広島市" && !u.revived) {
+      u.revived = true; u.hp = Math.round(u.maxHp * 0.5);
+      btl.units.forEach(a => { if (a.team === u.team && a.hp > 0 && Math.hypot(a.x - u.x, a.y - u.y) < 0.25) a.hp = Math.min(a.maxHp, a.hp + Math.round(a.maxHp * 0.2)); });
+      btl.popups.push({ text:"不死鳥復活!", x:u.x, y:u.y - 0.04, color:"#fb923c", t:0, dur:0.9 });
+      return 1;
+    }
+    if (!u.survived && (hasTrait(u, "合併拒否") || u.welfareSurvive)) {
+      u.survived = true; u.welfareSurvive = false; u.hp = 1;
+      btl.popups.push({ text:"合併拒否!", x:u.x, y:u.y - 0.04, color:"#4ade80", t:0, dur:0.8 });
+      return 1;
+    }
+    if (u.city.name === "熊本市") {
+      btl.popups.push({ text:"阿蘇大噴火!", x:u.x, y:u.y - 0.04, color:"#ef4444", t:0, dur:1.0 });
+      btl.units.forEach(e => { if (e.team !== u.team && e.hp > 0 && Math.hypot(e.x - u.x, e.y - u.y) < 0.22) applyDamageToUnit(e, Math.round(u.atk * 3.0), true, null); });
+    }
+    return 2;
+  }
+  return 1;
 }
+
+  
+  
 
 function drawBattle() {
   if (!btl) return;

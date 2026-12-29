@@ -2201,6 +2201,12 @@ function updateBattle(dt) {
   if (btl.towers[5].hp <= 0) endBattle(true);
   else if (btl.towers[2].hp <= 0) endBattle(false);
   else if (btl.time <= 0) {
+        const pSum = btl.towers.slice(0,3).reduce((s,t)=>s+Math.max(0,t.hp),0);
+    const eSum = btl.towers.slice(3,6).reduce((s,t)=>s+Math.max(0,t.hp),0);
+    endBattle(pSum >= eSum);
+  }
+}
+
     function hasTrait(u, name) { return !!(u && u.sealTimer <= 0 && (u.city.traits || []).includes(name)); }
 function matchesEff(city, label) {
   return label === "全都市" || (label === "日本" && city.cat !== "world") ||

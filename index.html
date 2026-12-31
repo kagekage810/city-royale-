@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <script>window.onerror=function(m,s,l){alert(l+"行目: "+m);};</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -336,18 +335,185 @@ nav {
   background: rgba(15,23,42,0.8); border: 1px solid #334155;
   color: #94a3b8; font-size: 10px; padding: 6px 10px; border-radius: 7px;
 }
+/* ===== v7.0 立体ソシャゲ王道UI オーバーライド ===== */
+:root {
+  --bg-dark: #0c1730;
+  --bg-panel: #192d55;
+  --bg-card: #1f3664;
+  --border-gold: #f5b727;
+  --accent-gold: #ffd447;
+  --text-sub: #b4c8ea;
+}
+html, body {
+  background: #0a1428;
+}
+#app {
+  background:
+    radial-gradient(circle at 50% 12%, rgba(56, 152, 255, 0.24), transparent 52%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.028) 0 18px, transparent 18px 36px),
+    repeating-linear-gradient(-45deg, rgba(0,0,0,0.14) 0 18px, transparent 18px 36px),
+    linear-gradient(180deg, #162b56 0%, #0d1a38 55%, #091228 100%) !important;
+}
+
+/* 立体SVGアイコン共通 */
+.ui-ico {
+  width: 18px; height: 18px; flex-shrink: 0; vertical-align: -3px;
+  filter: drop-shadow(0 2px 1px rgba(0,0,0,0.65));
+}
+.nav-btn .ico { display: flex; align-items: center; justify-content: center; margin-bottom: 2px; }
+.nav-btn .ui-ico { width: 23px; height: 23px; transition: transform 0.14s ease; }
+
+/* ヘッダー＆凹みリソースバー */
+header {
+  background: linear-gradient(180deg, #27447a 0%, #172b54 54%, #101f40 100%) !important;
+  border-bottom: 3px solid #070e1f !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 4px 12px rgba(0,0,0,0.55) !important;
+  padding: 9px 10px !important;
+}
+.brand {
+  background: none !important; -webkit-text-fill-color: #fff !important; color: #fff !important;
+  font-size: 14px !important; font-weight: 900 !important; letter-spacing: 0.4px;
+  text-shadow: 0 2px 0 #091329, 1px 1px 0 #091329, -1px -1px 0 #091329, 1px -1px 0 #091329, -1px 1px 0 #091329 !important;
+}
+.ver-pill {
+  background: linear-gradient(180deg, #ffe066, #d97706) !important;
+  color: #2b1200 !important; -webkit-text-fill-color: #2b1200 !important;
+  border: 1.5px solid #fff3b0 !important; text-shadow: none !important;
+  box-shadow: 0 2px 0 #78350f !important; padding: 1px 7px !important;
+}
+.res-pill {
+  background: linear-gradient(180deg, #091124, #142240) !important;
+  border: 2px solid #3b5998 !important; border-radius: 999px !important;
+  padding: 3px 10px 3px 7px !important; font-weight: 900 !important; color: #fff !important;
+  display: inline-flex !important; align-items: center; gap: 5px;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,0.75), 0 2px 0 #070d1c !important;
+  text-shadow: 0 1.5px 0 #000 !important;
+}
+.res-pill.gem { border-color: #38bdf8 !important; }
+.res-pill.ticket { border-color: #f5b727 !important; }
+
+/* 立体パネル＆リボン見出し */
+.panel {
+  background: linear-gradient(180deg, #213866 0%, #16274b 100%) !important;
+  border: 2px solid #3c5c99 !important; border-radius: 14px !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.16), 0 5px 0 #0b1429, 0 8px 16px rgba(0,0,0,0.45) !important;
+  position: relative;
+}
+.panel-gold {
+  background: linear-gradient(180deg, #2d3d69 0%, #1d294d 100%) !important;
+  border: 2.5px solid #f5b727 !important;
+  box-shadow: inset 0 2px 0 rgba(255,235,150,0.35), 0 5px 0 #7c4a03, 0 8px 18px rgba(0,0,0,0.5) !important;
+}
+.panel-title {
+  background: linear-gradient(90deg, rgba(10,19,40,0.65), rgba(10,19,40,0.15));
+  margin: -4px -4px 10px -4px; padding: 6px 10px; border-radius: 9px;
+  border-bottom: 1.5px solid rgba(255,255,255,0.1);
+  font-weight: 900 !important; color: #fff !important;
+  text-shadow: 0 2px 0 #091329, 1px 1px 0 #091329, -1px 0 0 #091329;
+}
+
+/* クラロワ級 3D押し込みボタン */
+.btn {
+  position: relative; font-weight: 900 !important; border-radius: 11px !important;
+  color: #fff !important; letter-spacing: 0.3px;
+  background: linear-gradient(180deg, #5273ad 0%, #3a568a 52%, #2d4470 100%) !important;
+  border: 2px solid #8eb0ea !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.38), 0 4px 0 #182745, 0 6px 10px rgba(0,0,0,0.4) !important;
+  text-shadow: 0 2px 0 rgba(0,0,0,0.75), 1px 0 0 rgba(0,0,0,0.55), -1px 0 0 rgba(0,0,0,0.55) !important;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease !important;
+}
+.btn:active {
+  transform: translateY(3px) !important;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.35), 0 1px 0 #182745 !important;
+}
+.btn-gold {
+  background: linear-gradient(180deg, #ffe047 0%, #f5a60b 52%, #dc7604 100%) !important;
+  border-color: #fff2a6 !important; color: #fff !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.65), 0 4px 0 #8a4200, 0 6px 12px rgba(0,0,0,0.45) !important;
+}
+.btn-gold:active { box-shadow: inset 0 2px 4px rgba(0,0,0,0.3), 0 1px 0 #8a4200 !important; }
+.btn-cyan {
+  background: linear-gradient(180deg, #4cc9ff 0%, #0ea5e9 52%, #0284c7 100%) !important;
+  border-color: #bae6fd !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.55), 0 4px 0 #074f78, 0 6px 12px rgba(0,0,0,0.42) !important;
+}
+.btn-cyan:active { box-shadow: inset 0 2px 4px rgba(0,0,0,0.3), 0 1px 0 #074f78 !important; }
+.btn-red {
+  background: linear-gradient(180deg, #ff6b6b 0%, #ef4444 52%, #c81e1e 100%) !important;
+  border-color: #fecaca !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 4px 0 #7a0f0f, 0 6px 12px rgba(0,0,0,0.42) !important;
+}
+.btn-red:active { box-shadow: inset 0 2px 4px rgba(0,0,0,0.3), 0 1px 0 #7a0f0f !important; }
+.btn-purple {
+  background: linear-gradient(180deg, #c084fc 0%, #9333ea 52%, #6d28d9 100%) !important;
+  border-color: #e9d5ff !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 4px 0 #42127a, 0 6px 12px rgba(0,0,0,0.42) !important;
+}
+.btn-purple:active { box-shadow: inset 0 2px 4px rgba(0,0,0,0.3), 0 1px 0 #42127a !important; }
+
+/* 立体カード枠（都市カード・手札・ストーリー） */
+.city-card, .hand-card {
+  background: linear-gradient(180deg, #294377 0%, #192b52 60%, #132142 100%) !important;
+  border: 2.5px solid #5f82c4 !important; border-radius: 12px !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.28), 0 4px 0 #091226, 0 6px 10px rgba(0,0,0,0.45) !important;
+  transition: transform 0.1s ease, box-shadow 0.1s ease !important;
+}
+.city-card:active, .hand-card:active {
+  transform: translateY(3px) !important;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.4), 0 1px 0 #091226 !important;
+}
+.story-card, .story-grid > button, .story-grid > div {
+  background: linear-gradient(180deg, #263f73 0%, #182a52 100%) !important;
+  border: 2px solid #4d6fb0 !important; border-radius: 12px !important;
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.22), 0 4px 0 #0a142a !important;
+}
+
+/* 飛び出す下部ナビゲーション */
+nav {
+  background: linear-gradient(180deg, #1b315e 0%, #101f40 100%) !important;
+  border-top: 3px solid #3c5f9e !important;
+  box-shadow: 0 -6px 18px rgba(0,0,0,0.6) !important;
+  padding: 4px 4px 6px !important; gap: 4px !important; overflow: visible !important;
+}
+.nav-btn {
+  border-radius: 10px !important; border: 1.5px solid transparent !important;
+  color: #9cb5de !important; font-weight: 800 !important; font-size: 10px !important;
+  padding: 6px 2px 5px !important; text-shadow: 0 1.5px 0 #060d1c !important;
+  transition: transform 0.14s ease, background 0.14s ease !important;
+}
+.nav-btn.active {
+  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 60%, #1e3a8a 100%) !important;
+  border: 2px solid #93c5fd !important; border-top-color: #fde047 !important;
+  color: #fff !important; transform: translateY(-6px) scale(1.04) !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 4px 0 #0c1f52, 0 6px 14px rgba(37,99,235,0.5) !important;
+}
+.nav-btn.active .ui-ico { transform: scale(1.12); }
+
 </style>
 </head>
 <body>
 <div id="app">
-  <header>
-    <div class="brand">🏯 日本都市決戦ロワイヤル <span id="hdr-ver" class="ver-pill">v6.1</span></div>
+    <header>
+    <div class="brand">
+      <svg class="ui-ico" viewBox="0 0 24 24"><path fill="#ffd447" stroke="#5c2d00" stroke-width="1.5" d="M3 18h18l-1-9-4 3-4-7-4 7-4-3-1 9z"/><rect x="3" y="18" width="18" height="3" rx="1" fill="#f59e0b" stroke="#5c2d00" stroke-width="1.2"/></svg>
+      日本都市決戦ロワイヤル <span id="hdr-ver" class="ver-pill">v6.1</span>
+    </div>
     <div class="resources">
-      <div class="res-pill gem">💎 <span id="res-gem">0</span></div>
-      <div class="res-pill ticket">🎫 <span id="res-ticket">0</span></div>
-      <button type="button" class="btn btn-sm" data-action="open-settings">⚙️ 設定・運営</button>
+      <div class="res-pill gem">
+        <svg class="ui-ico" viewBox="0 0 24 24"><polygon points="6,3 18,3 22,9 12,21 2,9" fill="#38bdf8" stroke="#0c4a6e" stroke-width="1.6"/><polygon points="6,3 12,9 2,9" fill="#bae6fd"/><polygon points="18,3 22,9 12,9" fill="#0284c7"/></svg>
+        <span id="res-gem">0</span>
+      </div>
+      <div class="res-pill ticket">
+        <svg class="ui-ico" viewBox="0 0 24 24"><path fill="#fbbf24" stroke="#78350f" stroke-width="1.5" d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7z"/><polygon points="12,8 13.3,10.7 16.2,11.1 14.1,13.1 14.6,16 12,14.6 9.4,16 9.9,13.1 7.8,11.1 10.7,10.7" fill="#fff7cc"/></svg>
+        <span id="res-ticket">0</span>
+      </div>
+      <button type="button" class="btn btn-sm" data-action="open-settings">
+        <svg class="ui-ico" viewBox="0 0 24 24"><path fill="#e2e8f0" stroke="#1e293b" stroke-width="1.5" d="M12 8.5A3.5 3.5 0 1 0 15.5 12 3.5 3.5 0 0 0 12 8.5zm8.2 4.6l-1.7 1a6.6 6.6 0 0 1-.5 1.3l.7 1.8-2 2-1.8-.7a6.6 6.6 0 0 1-1.3.5l-1 1.7H9.4l-1-1.7a6.6 6.6 0 0 1-1.3-.5l-1.8.7-2-2 .7-1.8a6.6 6.6 0 0 1-.5-1.3l-1.7-1V10.9l1.7-1a6.6 6.6 0 0 1 .5-1.3l-.7-1.8 2-2 1.8.7a6.6 6.6 0 0 1 1.3-.5l1-1.7h2.8l1 1.7a6.6 6.6 0 0 1 1.3.5l1.8-.7 2 2-.7 1.8a6.6 6.6 0 0 1 .5 1.3l1.7 1z"/></svg>
+        設定
+      </button>
     </div>
   </header>
+
 
   <main>
     <!-- HOME / STORY -->
